@@ -1,0 +1,242 @@
+{
+  "issue": "ISSUE 095",
+  "date": "2026.11.29",
+  "thesis": "一份采购单有二十行，系统匹配了十九行，客服却仍要打开整单：这算自动办结了吗？本期从订单录入、数据变更、专业文档问答和夜间热线看同一个问题：系统做完的那一步，离业务真正交付还差什么。为核清分母，除近一周的产品文档和试点公告，也回看了此前未收录的生产观察与评测原文。\n\n四组材料对应四种容易漏记的事：订单里未匹配的行、目录没有列出的依赖、答案没有写出的限制、电话转出后无人接手的诉求。试点可以给每一种都留一条能回查的记录：原始输入是什么，谁确认了例外，最后是否办结。这样才能区分助手真正消除了工作，还是把工作交给下一个人。",
+  "takeaways": [
+    "Oldcastle APG 报告的 95% 以订单行为单位。哪怕多数行不必手录，一张单只要还有一行待核，就不能用行级自动化率推算整单免审率。",
+    "Databricks 的变更影响分析把直接依赖和间接依赖放在不同的观察窗口里。对季度报表而言，没出现在近 35 天的间接关系中，不等于它不依赖这个字段。",
+    "GDP.pdf 中，同一模型平均满足 76.76% 的评分标准，却只在 25% 的任务中满足全部标准。对季度报告而言，把本期数和累计数读反，不能靠其余字段答对来抵消。",
+    "水原市公布的 16 条并发线路说明有多少来电可同时接入，不说明有多少问题当场解决。把接起、转接成功和最终办结分别计数，才知道是否只是把排队移到了人工端。"
+  ],
+  "contrarian": "常见的采购判断是，自动化比例越高，人审越应该退到后台。订单案例支持的是少手录，不是少核错；热线公告支持的是多路接听，不是夜班人员已经可以减少。编辑判断：当一项未解决的例外就能卡住整笔业务时，先缩短人工找到并处理例外所需的时间，可能比再提高几个点的自动化率更有价值。如果在相同业务组合下做对照，更高的自动化率确实缩短了整单或整件诉求的办结时间，同时错货、重复来电和复核工时都不升，这个判断就应修订。",
+  "items": [
+    {
+      "title": "采购单进 ERP 之前：建材商把商品匹配留给目录，把确认留给客服",
+      "type": "生产部署｜订单录入与人工复核",
+      "source": "2026-11-13｜AWS 与 Oldcastle APG 应用架构师合著；回溯此前未覆盖案例。",
+      "url": "https://aws.amazon.com/blogs/industries/how-oldcastle-apg-automates-13-million-order-lines-with-amazon-bedrock/",
+      "relatedLinks": [
+        {
+          "label": "作者发布的端到端流程图",
+          "url": "https://d2908q01vomqb2.cloudfront.net/c5b76da3e608d34edb07244cd9b875ee86906328/2026/11/10/Screenshot-2026-11-10-165643.png"
+        }
+      ],
+      "summary": "建材供应商 Oldcastle APG 收到的采购单有邮件附件、扫描件和传真，同一种产品在不同客户的单据上也可能有不同写法。原来两百多名客服每年手录约一千三百万个订单行，错一个货号就可能让后面的发货和开票一起出错。改造没有把选货权直接交给语言模型：它先把客户写的内容读出来，再从企业目录找可能对应的商品，客服能对照原单确认。更值得参考的是重复单：团队称同一客户的重复订单能复用既有修正并跳过模型，这与每次都重新推理是两种成本结构。",
+      "design": "邮件服务接收附件并存到对象存储，Bedrock 上的 Claude Sonnet 4.6 提取采购单号、收货地址、明细、数量与价格，数据库再按相似度匹配客户和 ERP 商品。客服在同一屏看原单和排序后的候选，确认的订单才写入 Infor M3，保留审计记录；人工修正存下来供后续匹配使用。原文说少数行会被标出复核，也描述了订单确认步骤，但没有公布按角色划分的写权限、标记阈值、重复单判定条件或写入超时后的重放机制。因此不能把行级自动化理解为模型取得了无人确认即可下单的权限。",
+      "evidence": "证据等级：B（客户与供应商合著的生产观察，未经独立审计）。可以核对的是架构图、人工确认界面及各项指标的口径。双方报告，两名开发者与一名架构师用八周交付；上线头两周处理一千一百份订单、超过一万行，百分之九十五的行实现自动化，其余标出复核，估算转移约一百七十小时手录工作。每页处理费低于零点零四美元，并非每单含人力的总成本。年度一千三百万行是过去的业务量，并非新系统已处理的数量。未披露客户类型、错货漏检率或同批订单的人工对照，也没有独立测量核实节省工时。编辑判断：样本能说明系统处理了实际流量，不能据此推断旺季退货率、全年净收益或岗位减少。",
+      "idea": "给分销商客服组做一张只读的订单比对表：限一个客户和一类产品，显示原始行、候选货号与数量，客服逐行确认，不接真实发货接口。拿同一批历史订单比较纯手录与辅助录入的用时，分开记录自动命中率、复核后仍错的货号数，以及重复订单实际省下的模型调用费。",
+      "image": {
+        "src": "/cases/erp-schema-selector.jpg",
+        "alt": "订单数据处理相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "改一列数据会影响谁？别把助手导出的名单当成全名单",
+      "type": "数据工程｜产品测试版与技术文档",
+      "source": "2026-11-23｜Databricks 更新影响分析文档；Azure Databricks 同日发布测试版说明。",
+      "url": "https://docs.databricks.com/aws/en/data-governance/unity-catalog/impact-analysis",
+      "relatedLinks": [
+        {
+          "label": "Azure Databricks 发布记录",
+          "url": "https://learn.microsoft.com/en-us/azure/databricks/release-notes/product/2026/november"
+        }
+      ],
+      "summary": "数据工程师想给订单表的一列改名，难点往往不是改代码，而是找到所有需要跟着修改报表、作业或告警的人。Databricks 的测试版先利用已记录的数据依赖关系找下游资产，再让可选的助手汇总风险、导出负责人清单。这两步不等价：页面上可能看得到某个无权查看的资产占了一行，却不能从导出的文件得知它是谁。如果变更审批只检查名单上的人是否都回复，就可能把无权查看误当成没有依赖。人工复核既要看名单，也要问哪些资产没能进入名单。",
+      "design": "管理员开启测试功能后，有权查看目标表血缘的用户可指定一张表或一个字段。目录按已捕获的读写关系列出依赖，优先显示经过认证的资产，再按读取活跃度等规则排序；这一步不需要模型。用户可编辑问题交给 Genie Code，取得摘要、至多十个重点资产及负责人，也可另行导出清单。不可见的资产在界面中以遮蔽行显示，导出则排除遮蔽项和其他工作区的资产。文档未给出底层模型、超时恢复或自动审批机制；建议把结果附在变更单，由负责人补查后签字，不让助手执行字段变更。",
+      "evidence": "证据等级：B（可核查的产品文档与发布记录，非生产成效验证）。厂商明确写明，结果最多包含一千项下游资产；表最多追十层，字段因地区不同最多追五层或十层。直接依赖看过去一年，间接依赖只看过去三十五天，新关系还可能过几天才出现。可确认的是这些检索边界，不是依赖识别率。发布记录能印证功能及测试版状态，两处资料都来自产品体系，不能算独立客户复测。编辑判断：即使源表是每天使用的热门表，一项按季运行的间接报表也可能不在本次结果里。原文没有客户样本、完整人工清单作对照、事故前后数据或复核工时，不能用摘要更短来证明变更更安全。",
+      "idea": "给数仓值班组做一张只读变更核对单，先选一个业务域的字段改名。让资产负责人从历史工单标出已知依赖，再盲比目录页面、助手摘要和导出名单，单列不可见或无法归属的项。记录已知依赖漏列率、找到责任人所需分钟数；归属不明由值班主管处理，不自动放行。",
+      "image": {
+        "src": "/cases/graph-rag.png",
+        "alt": "数据依赖关系相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "季度报告的两行数字读反了：逐项得分和整份交付差多少？",
+      "type": "公开基准与独立评测｜专业文档问答",
+      "source": "2026-07-13 原论文；2026-11-09 Surge AI 案例说明；2026-11-29 核对 Artificial Analysis 独立评测页。本期回看未收录资料。",
+      "url": "https://arxiv.org/abs/2607.11192",
+      "relatedLinks": [
+        {
+          "label": "作者的原始成绩表与错例",
+          "url": "https://surgehq.ai/blog/gdp-pdf-can-100b-ai-models-master-the-documents-that-run-the-world"
+        },
+        {
+          "label": "独立执行与评分口径",
+          "url": "https://artificialanalysis.ai/evaluations/gdp-pdf"
+        },
+        {
+          "label": "公开任务与评分表",
+          "url": "https://huggingface.co/datasets/surgeai/GDP.pdf"
+        }
+      ],
+      "summary": "在一项财报测试中，模型把季度收益表里的两个数字调换了位置。其余事实即使大多正确，按这组数字写成的利润率说明也不能交给业务人员。GDP.pdf 把这种落差变成两个可比较的指标：答案要点平均答对多少，以及多少次答题把本题要求全部满足。题目由从业者提供，必须回到附件才能作答；一般知识就能解决的题不会入选。对制作季度分析简报的团队，值得借用的是这两把尺子：逐项检查帮助定位要修的环节，整题通过才说明这一份交付不需要为已知遗漏而返工。",
+      "design": "输入是业务问题和指定的专业文档，不要求从整个企业知识库检索。独立评测方先用工具解析文字，对支持图像的模型再附上渲染的页图；每个模型对每题独立回答五次。另一模型逐条判断专家写下的标准是否满足，出错或没有返回答案的尝试得零分。输出是一次尝试的验收结果，不是自动投递给客户的报告。这里未测试访问企业私有附件的身份权限、超时后的人工接手或恢复；用于财务流程时，可让分析师在发出简报前核对原表行列与时期，把未核实的数字留在草稿里。",
+      "evidence": "证据等级：B（公开任务，有独立执行；不是客户现场试验）。可核实的规模是一百个任务、十个领域、四千五百九十二页材料及一千二百七十五项评分标准。作者十一月案例表中，GPT-5.5 的高推理配置平均满足76.76%的标准，但整题通过率仅25%；这是同次实验的两种计分，不是两代模型的差距。独立评测方公开了解析方式、评判模型及整题指标，也明确其运行条件与作者不等同，不能直接合并名次。入选题须至少让两个前沿模型犯过重大错误，因此这些任务偏难；自动裁判本身也可能误判。编辑判断：这组数据能暴露遗漏，不能估算本部门每百份月报的返工数或审核预算。",
+      "idea": "为经营分析师做一个季度指标摘录复核页，只收一种模板和两个季度的脱敏报告。助手提供原文页码、表头、期间和数字，缺一项就留下待审标记。由分析师盲审整份摘录；同时记录逐字段正确率、整份免返工率和每份审核分钟数，再判断误读主要出在表格定位还是期间解释。",
+      "image": {
+        "src": "/cases/enterprise-deep-research.jpg",
+        "alt": "专业文档研究相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "值班电话能同时接十六路，市民能否更快找到对的人？",
+      "type": "公共服务部署｜夜间来电分流与人工接手",
+      "source": "2026-11-23｜韩国水原特例市发布试点公告；韩联社同日报道",
+      "url": "https://www.suwon.go.kr/web/board/BD_board.view.do?bbsCd=1043&seq=20261123102646786",
+      "relatedLinks": [
+        {
+          "label": "韩联社：受理、指引与转接的范围",
+          "url": "https://www.yna.co.kr/view/AKR20261123046100061"
+        },
+        {
+          "label": "Newsis：运营时段与线路数",
+          "url": "https://www.newsis.com/view/NISX20261123_0003879018"
+        }
+      ],
+      "summary": "韩国水原市把语音机器人接到了市厅原有的值班电话上，居民无需换号码，也不用先判断该找哪个部门。工作日傍晚六点至次日上午九点、休息日和公共假日上午九点起，系统可并行接入十六路来电。它既接护照办理等咨询，也受理违停、垃圾倾倒等可能需要现场处理的问题，必要时把人转给值班员。试点解决的是电话入口拥堵，不是让机器人代替现场人员处置。对同样只有少量夜班人员的物业和设施团队，关键是看接起电话后，事情有没有交到对的人手里。",
+      "design": "来电者用自己的话说明事项，系统分析其叙述，输出简单指引、受理记录或转接值班人员。查询自助办证机是否运行和报告动物尸体都能从同一入口进来，但前者需要信息，后者可能需要人员到场；受理记录不能视为现场任务已经完成。公告没有说明背后使用何种语音识别模型、答案是否检索自知识库、分类规则如何维护，也未描述身份验证、录音保留、跨部门写入权限、判断不清或转接超时时的恢复方式。公开说明保留了人工接手，没有说机器人有权直接派遣人员或关闭案件。",
+      "evidence": "证据等级：B（主管部门原始公告可核查试点范围；成效暂无实测证据）。市厅公告给出了启用日期、运行时段和十六路并发配置，并明确先在值班室试用，验证运行稳定性后再逐步扩大。韩联社和纽西斯通讯社均作了报道，消息出自市方，不是独立的通话抽样；没有供应商对照试验。市方预期等候缩短、人手能集中处理紧急事项，但未公布试点前后的来电量、等待分布、人工接通率、误分流、重复来电或成本。编辑判断：十六路描述的是入口容量，不是每小时办结十六件事；即使电话更快被接起，后端排队也可能变长。还要把中途挂断者计入分母，否则只看完成通话的人，会忽略最难获得服务的群体。",
+      "idea": "给物业夜班主管做一个报修电话分流试验，只纳入两类普通查询和转人工，不自动派单。先让值班员回听获准使用的脱敏样本，标出应当转人的来电，再影子运行一周。与原流程按同一时段比较到正确人员接手的分钟数、错误转接率及重复来电率，把挂断件单列。",
+      "image": {
+        "src": "/cases/ivr-cluster-rag.jpg",
+        "alt": "语音服务相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    }
+  ],
+  "projectIdeas": [
+    {
+      "title": "一行卡住一张单的复盘",
+      "description": "给分销客服主管做一张只读复盘表，只选一类产品的历史采购单。客服盲核货号，再标出整单是否仍需打开；分别统计行命中率、整单免改率、异常定位分钟数和最终错货数，不连发货系统。",
+      "tags": [
+        "订单运营",
+        "人工复核"
+      ]
+    },
+    {
+      "title": "夜间热线交接回执",
+      "description": "给值班主管做一份交接表，只纳入一种非紧急咨询。机器人登记后，由接手人员确认收到并填写办结时间；对比原流程的首次接通等待、转接后无人接听比例和次日重复来电率，缺失回执单独列示。",
+      "tags": [
+        "服务运营",
+        "交接"
+      ]
+    }
+  ],
+  "translations": {
+    "en": {
+      "thesis": "Suppose a system matches nineteen of twenty lines on a purchase order, but a representative still has to open the order. Is it complete? Across order entry, data changes, questions about professional documents and an after-hours hotline, we ask what remains after the automated step. Alongside this week’s documentation and pilot announcement, we revisit previously uncovered production observations and benchmark sources to identify the denominators.\n\nFour things are easy to leave uncounted: an unmatched order line, a dependency missing from the catalog, a limitation absent from an answer and a transferred request nobody picks up. A pilot can leave an auditable record for each: original input, who acknowledged the exception, and whether the case closed. That distinguishes work eliminated from work handed to the next person.",
+      "takeaways": [
+        "Oldcastle APG’s reported 95% is per line. Even if most lines need no manual entry, one unresolved line can keep an order in review. The line rate does not give an order-level no-review rate.",
+        "Databricks uses different lookback windows for direct and indirect dependencies. A quarterly report missing from the last 35 days of indirect relationships may still depend on the column.",
+        "In GDP.pdf, one model met 76.76% of criteria on average but every criterion on just 25% of tasks. In a quarterly report, correct answers on other fields cannot offset confusing period and cumulative figures.",
+        "Suwon’s 16 concurrent lines describe simultaneous intake, not problems resolved on the call. Count pickup, successful handoff and final resolution separately to see whether the queue simply moved to staff."
+      ],
+      "contrarian": "A common buying assumption is that higher automation should push human review into the background. The order case supports less rekeying, not less verification; the hotline announcement supports concurrent pickup, not fewer night staff. Our judgment: when one exception can block an entire case, reducing the time a person needs to find and resolve it may matter more than a few additional points of automation. We would revise that view if, for comparable case mixes, a controlled increase in automation shortened end-to-end resolution without increasing wrong items, repeat calls or review time.",
+      "items": [
+        {
+          "title": "Before a purchase order reaches the ERP: match against the catalogue, then let service staff confirm",
+          "type": "Production deployment | Order entry and human verification",
+          "source": "2026-11-13 | AWS and an Oldcastle APG application architect; a previously uncovered case from the archive.",
+          "relatedLinks": [
+            {
+              "label": "Authors’ end-to-end workflow diagram"
+            }
+          ],
+          "summary": "Building materials supplier Oldcastle APG received purchase orders as email attachments, scans and faxes. Customers could describe the same product in different ways. More than two hundred service representatives used to enter roughly thirteen million lines per year by hand; a mistyped SKU could affect both fulfilment and invoicing. The redesign does not give a language model the final choice of product. It reads the customer's document, enterprise data supplies candidate products, and a representative can check the original before confirming. Repeat business is especially interesting: the team says a repeat order from the same customer can reuse corrections and skip model inference, with different economics from a fresh model call every time.",
+          "design": "Email services capture attachments in object storage. Claude Sonnet 4.6 on Bedrock extracts the PO number, ship-to address, lines, quantities and prices. A similarity search matches customers and ERP catalogue items. Representatives see the original beside the ranked suggestions. Confirmed orders are created in Infor M3 with an audit trail; corrections are saved for reuse. The case describes both flagged lines and order verification. It does not publish role-specific write permissions, flagging thresholds, the definition of a repeat order or replay after write timeouts. Line-level automation therefore does not imply that the model is authorized to place orders without confirmation.",
+          "evidence": "Evidence grade: B (customer and vendor observations in production; no independent audit). The architecture diagram, verification interface and definitions of the reported metrics can be inspected. The coauthors report that two developers and one architect delivered the system in eight weeks. In the first two weeks it handled 1,100 orders and over 10,000 lines; 95% of lines were automated, the rest flagged for review, with approximately 170 hours of manual work estimated to have been redirected. Processing cost below US$0.04 per page is not the fully loaded cost per order. Thirteen million lines per year was the prior workload, not new-system throughput to date. There is no breakdown by customer type, undetected wrong-item rate or matched manual control; no independent measurement verifies the hours saved. Our judgment: real traffic is demonstrated, not peak-season returns, annual net savings or fewer jobs.",
+          "idea": "Give a distributor's service team a read-only order comparison sheet for one customer and product category. Show each original line, candidate SKU and quantity for human confirmation; do not connect to fulfilment. Use the same historical orders to compare manual and assisted entry time, and track automatic matches, wrong SKUs remaining after review and model-call costs actually avoided on repeat orders.",
+          "image": {
+            "alt": "Order data processing",
+            "caption": "Related previously used illustration, not an original image from this issue’s sources."
+          }
+        },
+        {
+          "title": "Who depends on this column? An assistant’s exported list is not the full list",
+          "type": "Data engineering | Product beta and technical documentation",
+          "source": "2026-11-23 | Databricks updated its impact analysis documentation; Azure Databricks announced the beta on the same date.",
+          "relatedLinks": [
+            {
+              "label": "Azure Databricks release notes"
+            }
+          ],
+          "summary": "When renaming an order-table column, the hard part may not be the code change. It is finding everyone who must update a report, job or alert. The Databricks beta first finds downstream assets in recorded lineage; an optional assistant can then summarize risk and export an owner list. These are not equivalent steps. The interface may show that an inaccessible asset occupies a row, while the export cannot identify it. An approval process that checks only whether everyone on the exported list has responded may mistake lack of visibility for absence of a dependency. Reviewers need to ask both who is listed and which assets could not make the list.",
+          "design": "Once an administrator enables the beta, a user with permission to see the table’s lineage selects a table or column. The catalog lists dependencies from recorded reads and writes, putting certified assets first and sorting the rest using criteria including read activity. No model is required for this step. The user can edit a prompt for Genie Code to obtain a summary and up to ten priority assets with owners, and can separately export a list. Inaccessible assets appear as masked rows in the interface; the export excludes masked assets and assets in other workspaces. The documentation specifies neither the underlying model nor timeout recovery or automatic approvals. Our recommendation is to attach the result to a change ticket for owners to check and sign, without letting the assistant change the column.",
+          "evidence": "Evidence grade: B (verifiable product documentation and release notes, not production outcome evidence). The vendor specifies up to 1,000 downstream assets, up to ten levels for tables and five or ten for columns depending on region. Direct dependencies use the past year; deeper dependencies use only the past 35 days. New relationships can take days to appear. These are documented retrieval limits, not a measured dependency detection rate. The release notes corroborate the feature and its beta status, but both sources are part of the product ecosystem, not independent customer tests. Our judgment: a quarterly indirect report could be absent even if its source table is used daily. There is no customer sample, comparison with a complete human inventory, before-and-after incident data or review-time measure; a shorter summary does not prove a safer change.",
+          "idea": "Give the warehouse on-call team a read-only change checklist for column renames in one business domain. Owners first label known dependencies using historical tickets, then compare the catalog view, assistant summary and exported list blind, separating hidden or ownerless entries. Measure the fraction of known dependencies missed and minutes to identify owners. An on-call lead handles unresolved ownership; there is no automatic approval.",
+          "image": {
+            "alt": "Data dependencies",
+            "caption": "Related previously used illustration, not an original image from this issue’s sources."
+          }
+        },
+        {
+          "title": "Two numbers swapped in a quarterly report: how far is a good partial score from a usable deliverable?",
+          "type": "Open benchmark and independent evaluation | Professional document QA",
+          "source": "2026-07-13 original paper; 2026-11-09 Surge AI case note; Artificial Analysis independent evaluation checked 2026-11-29. Previously uncovered material revisited.",
+          "relatedLinks": [
+            {
+              "label": "Original scores and failures"
+            },
+            {
+              "label": "Independent implementation and scoring"
+            },
+            {
+              "label": "Public tasks and rubrics"
+            }
+          ],
+          "summary": "In a test involving a quarterly earnings table, a model transposed two figures. Even if most of its other facts were correct, the resulting margin explanation was unfit for business use. GDP.pdf measures this gap with two metrics: the average share of requirements met and the share of attempts meeting every requirement for the task. Practitioners contributed questions that require the attachments; questions answerable from general knowledge were excluded. Quarterly reporting teams can borrow both metrics. Criterion-level checks help locate a fix, while passing a whole task shows that this deliverable needs no rework for a known omission.",
+          "design": "Inputs are a business question and specified professional documents, not a search across the enterprise knowledge base. The independent evaluator parses the text and also supplies rendered pages to image-capable models. Each model makes five independent attempts per task. A separate model judges each expert-authored criterion; errors or missing attempts earn zero. The output is an acceptance result for an attempt, not a report sent to a client. The evaluation tests neither identity and access to private attachments nor human handoff or recovery on timeout. A reporting team could have analysts verify the original rows, columns and periods before distribution and keep unverified numbers in draft.",
+          "evidence": "Evidence grade: B (open tasks and an independent implementation, not a customer field trial). There are 100 tasks in ten domains, 4,592 source pages and 1,275 criteria. In the authors’ November case table, GPT-5.5 at xHigh reasoning met 76.76% of criteria on average but passed only 25% of whole tasks. These are two measures of the same experiment, not a comparison between model generations. The independent evaluator discloses its parsing method, judge and all-pass metric and warns that its harness differs from the authors’; the rankings cannot simply be pooled. Selection required a major error by at least two frontier models, biasing the sample toward difficulty. An automated judge can also be wrong. Our judgment: this reveals omissions but does not estimate rework per hundred local monthly reports or a review budget.",
+          "idea": "Build a quarterly-metric extraction review page for business analysts, restricted to one template and two quarters of de-identified reports. The assistant returns the page, table header, period and figure, marking missing elements for review. Analysts blind-review each extract. Track field accuracy, extracts needing no rework and review minutes per extract to distinguish table-location failures from period-interpretation errors.",
+          "image": {
+            "alt": "Professional document research",
+            "caption": "Related previously used illustration, not an original image from this issue’s sources."
+          }
+        },
+        {
+          "title": "Sixteen duty-line channels: do callers reach the right person sooner?",
+          "type": "Public-service deployment | After-hours call routing and human handoff",
+          "source": "2026-11-23 | Suwon Special City pilot announcement; same-day report by Yonhap News Agency",
+          "relatedLinks": [
+            {
+              "label": "Yonhap: scope of intake, guidance and transfers"
+            },
+            {
+              "label": "Newsis: operating hours and line capacity"
+            }
+          ],
+          "summary": "Suwon, South Korea, put a voicebot on the city hall’s existing duty number. Residents need neither a new number nor advance knowledge of the responsible department. From 6 p.m. to 9 a.m. the next day on weekdays, and from 9 a.m. on days off and public holidays, the system can connect sixteen callers simultaneously. It handles questions such as passport procedures and takes reports of issues that might require field action, such as illegal parking or dumping; cases can be transferred to duty staff. The pilot addresses congestion at intake, not field resolution by a bot. Property and facilities teams with small night shifts should ask whether each call actually reaches the right person.",
+          "design": "Callers describe the issue in their own words. The system analyzes the account and supplies simple guidance, registers the request or connects the caller to duty staff. A kiosk-status inquiry and a report of an animal carcass have the same entry point, but one needs information while the other might require a field visit. A registered case is not a completed field task. The city has not specified the speech model, knowledge retrieval, routing-rule maintenance, identity checks, recording retention, cross-department write permissions or recovery when the system is uncertain or transfer times out. Human handoff is documented; authority to dispatch staff or close cases is not.",
+          "evidence": "Evidence grade: B (the responsible authority documents scope, but measured outcomes are unavailable). City hall specifies launch, operating hours and sixteen concurrent channels. It plans to test stability in the duty office before expanding. Yonhap and Newsis covered the announcement, but their information comes from the city, not an independent sample of calls. There is no controlled vendor trial. The city expects shorter waits and more staff time for urgent work; it supplies no before-and-after call volumes, wait distributions, human connection rates, misroutes, repeat calls or costs. Our judgment: sixteen is intake capacity, not sixteen resolved cases per hour. Back-office queues could grow even as calls are answered sooner. Abandoned calls belong in the denominator, or completed-call statistics may omit those with the most difficulty accessing the service.",
+          "idea": "For a property night-shift lead, pilot only two routine inquiry categories and a human-transfer option, with no automatic dispatch. Have duty staff label approved, de-identified recordings that need a person, then run in shadow mode for one week. Compare minutes to the appropriate human, erroneous transfers and repeat calls in matching time windows; report abandoned calls separately.",
+          "image": {
+            "alt": "Voice service",
+            "caption": "Related previously used illustration, not an original image from this issue’s sources."
+          }
+        }
+      ],
+      "projectIdeas": [
+        {
+          "title": "When one line holds an order",
+          "description": "Build a read-only review sheet for a distributor’s support lead using historical orders from one product category. Representatives blind-check SKUs and mark whether each order still needs opening. Track line match rate, orders needing no edits, minutes to locate exceptions and final wrong items; do not connect shipping.",
+          "tags": [
+            "Order operations",
+            "Human review"
+          ]
+        },
+        {
+          "title": "After-hours hotline handoff receipts",
+          "description": "Give duty supervisors a handoff sheet for one nonurgent inquiry type. After bot intake, receiving staff acknowledge receipt and record closure time. Compare time to first pickup, unanswered transfers and next-day repeat calls with the old process; list missing receipts separately.",
+          "tags": [
+            "Service operations",
+            "Handoff"
+          ]
+        }
+      ]
+    }
+  },
+  "contentHash": "354a2b5296aa7d16"
+}
