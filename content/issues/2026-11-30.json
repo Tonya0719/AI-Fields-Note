@@ -1,0 +1,228 @@
+{
+  "issue": "ISSUE 096",
+  "date": "2026.11.30",
+  "thesis": "客服助手给坐席写下「先核对账户」，这句话是待办，不是可直接发给客户的承诺。今天四组资料都落在类似的交接点上：应答经验、文档权限、表间关系和规划依据可以预先整理，但到了具体一封信、一次查询或一份申请，仍要知道哪一步已经完成，哪一步还需要人确认。\n\n这四个试点不该共用一个“节省百分比”。客服要观察一封信发出后是否又得重回队列；知识搜索要测曾经有权的用户现在还能看见什么；表关联要对漏掉的行负责；规划评估要能从结论返回原始依据。验收表里最有用的一列往往是：如果助手判断错了，下一位经办人凭什么能发现？",
+  "takeaways": [
+    "Catchball 把对外回复和内部建议分开。每封邮件平均处理时间降到 3.8 分钟，是继续试用草稿的理由；没有返工和重复来信数据，还不是开放自动发送的理由。",
+    "SharePoint 接入 Genie 后，索引能读文件、当前用户能看结果、源文件已从索引删除是三件事。撤权验收应从源端实际拒绝访问时开始计时，而不是从管理员点下按钮时开始。",
+    "数据代理拿到列关系说明后，不必反复探表；按需索取时平均少读 31% 输入词元，但正确率与基线相近。采购时应单列维护说明的开销，不要把输入节省写成总账单下降。",
+    "PlanAssist 的 58% 针对关键规划任务。要判断居民是否受益，需把规划员取证时间、补件轮次和等候决定时间分开，并记录同期审批授权和人员配置的变化。"
+  ],
+  "contrarian": "“把更多背景默认塞给助手，它就能更省钱”并非总成立。表关系实验中，按需阅读比每次附上关系说明少读了更多词元，两种配置的正确率都接近基线。编辑判断：当只有少部分任务需要某条关系、而漏查可以由明确规则发现时，优先保留按需入口；权限检查不属于可以省掉的背景。如果在本地同一批任务上，默认附上说明显著降低了漏算和复核分钟数，且连同维护开销后的每份合格交付成本更低，就应改选默认附上。",
+  "items": [
+    {
+      "title": "客户要收到什么，坐席还要做什么：支付客服的一封邮件，两份草稿",
+      "type": "客户部署｜共享收件箱与人工复核",
+      "source": "2026-11-24｜Ingage 通过 PR TIMES 发布日本支付商 Catchball 的团队试用案例。",
+      "url": "https://prtimes.jp/main/html/rd/p/000000358.000029485.html",
+      "relatedLinks": [
+        {
+          "label": "发布方链接的客户案例页",
+          "url": "https://ingage.jp/relation/testimonials/catch-ball/"
+        }
+      ],
+      "summary": "日本后付支付服务商 Catchball 的客服同时接电话、处理邮件。即使统一了收件箱，收到一封信后仍要判断找谁核实、该怎么回；新手最容易卡在这些步骤，而不只是措辞。团队把既有应答经验和邮件模板交给助手，要求它准备两种东西：给客户看的回复草稿，以及仅给经办人看的下一步建议。这个区别值得保留：可以在客户信里解释办理流程，并不代表工作人员已经查过该客户的账户。厂商报告单封邮件处理用时下降，但没有证据表明客户的问题也以相同比例更快办结。",
+      "design": "邮件进入原有客服平台，助手依据已登记的应答知识和模板生成回复，并把建议核实或跟进的事项写成内部评论；两份文字的读者不同。团队负责人查看运行日志和日报，在发现偏差后修改知识或指令，而不是只改眼前这一封信。报道还提到可直接起草中英文回复，但没有公布模型名称、知识检索算法、各角色的发送权限，也没有说明低置信度如何转人工或超时后怎样恢复。来源确认的是草稿和建议进入团队日常工作，没有说助手能自行发出邮件、修改付款状态或替客户作出承诺。",
+      "evidence": "证据等级：C（供应商发布的具名客户案例，无独立对照）。可确认的是发布者、客户、试用流程和计量单位。厂商称每封邮件平均处理时间从五分钟以上降至三点八分钟，约减少百分之二十四；这里量的是分拣、核实与回复的作业时间，不是从客户来信到问题解决的历时。约两周指试用开始后团队把工具纳入日常工作的时间，不是经披露的效果观察期。这个团队此前已用同一平台十余年，早有模板与统一入口，不能将结果外推到尚无知识积累的新团队。未见独立计时、邮件数量、难度分布或错误回复率；编辑判断是先核算返工后净用时，再据此决定是否扩大使用。",
+      "idea": "给支付客服组做一个单类咨询的草稿试点，只解释账单寄送流程，不查改账户。坐席先核对每条对外承诺，再决定是否发送；把内部备注误混入回复单列为错误。让同一组人交替使用模板和助手，比较含修改在内的处理分钟数、误承诺率及七天内同题再次来信比例。",
+      "image": {
+        "src": "/cases/customer-service-rag.png",
+        "alt": "客服协作相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "员工调岗之后，知识助手何时不再显示原部门文件？",
+      "type": "企业检索｜测试版发布与权限设计文档",
+      "source": "2026-11-23｜Azure Databricks 月度发布记录；对照 Databricks 的 Genie Search 配置文档。",
+      "url": "https://docs.databricks.com/aws/en/genie/genie-ontology/search-index",
+      "relatedLinks": [
+        {
+          "label": "11 月发布记录：SharePoint Online 索引进入测试版",
+          "url": "https://learn.microsoft.com/en-us/azure/databricks/release-notes/product/2026/november"
+        }
+      ],
+      "summary": "员工在知识助手里找到了旧部门的文件：是文件本来就对他开放，还是搜索索引还没跟上昨天的调岗？Databricks 为 Genie Search 新增了对 SharePoint Online 的测试版支持。它索引正文时一并记录每份文档的访问权限，检索非公开文件时还会向来源复核。值得区分的是，索引服务获准读哪些文件，与一个员工获准看到哪些结果，是两道不同的授权。这个功能是给员工查资料用的，不替他们改动原件，也没有承诺源端一撤权，所有缓存立即失效。",
+      "design": "账户管理员连接来源，使用带证书的企业应用授权摄取租户内受支持的文件；不能在这个连接里排除某一个站点。员工查询时，助手在索引中检索，并按源文件权限筛选结果。非公开文档还会在查询时向来源复核访问权，复核结果短暂缓存。文档没有说明底层检索模型、缓存的精确时长或权限服务超时时的处理方式。管理员可关闭来源，停止向助手提供结果而不删除索引；更换证书则须移除来源、重新连接并完整摄取。两种操作的影响不同，值班人员不能把临时停用当成已删除副本。",
+      "evidence": "证据等级：B（官方发布记录与配置文档可交叉核查，未见独立部署评测）。可确认的是，十一月九日正式可用的是搜索产品，二十三日进入测试版的是新增的文件来源，两者不应混写。厂商说明，首次索引可能用数小时至数天；内容和权限随后按来源刷新，受数据量和接口限制影响。源端删除的内容要等下次刷新才从索引移除；这与查询时再次核权不是同一件事。材料没有给出多少用户、多少文档参与测试，也没有撤权延迟的分布、权限误判率或客服检索成功率。编辑判断：上述材料足以设计验收用例，不足以断言这套索引适合带有即时撤权要求的资料，更不能把一次正确的拒绝当成所有权限组合均安全。",
+      "idea": "给企业知识库管理员做一套撤权验收题，在独立测试租户放入合成文档，为不同角色先授权再撤权，记录原站拒绝访问与助手不再返回结果之间的时差。管理员复核每次不一致，按角色统计误放行、误拒和延迟；有未解释差异就不接入真实部门资料。",
+      "image": {
+        "src": "/cases/cross-account-rag.png",
+        "alt": "跨系统文档权限相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "查客户工单时，两列编号只匹配一半：让代理先看未匹配样例",
+      "type": "学术预印本｜跨库分析工作流对照实验",
+      "source": "2026-11-25｜Koutras 等人在 arXiv 提交 Data Agents Need a Map。",
+      "url": "https://arxiv.org/abs/2611.33763",
+      "relatedLinks": [
+        {
+          "label": "论文全文与三组对照",
+          "url": "https://arxiv.org/html/2611.33763v1"
+        },
+        {
+          "label": "DAB 基准与任务说明",
+          "url": "https://github.com/ucbepic/DataAgentBench"
+        }
+      ],
+      "summary": "客服主管想按客户汇总工单，把两张表的编号一连，看上去就有了结果。论文中的测试却显示，这样只能匹配百分之五十五的编号，原因是部分编号多了井号前缀。研究者把两列值的重合情况和未匹配样例写进可检索的表说明，而不是要求数据代理每次从头检查。请求这条关系的三次运行都去掉了前缀，没有说明的三次中仅一次这样做。这个例子值得注意，是因为漏掉一些行通常不会触发数据库报错；代理能返回一个数字，不代表被问到的客户都算进去了。",
+      "design": "原型预先为各表制作说明，记录字段含义、键和覆盖范围；模型归类字段类型，程序再比较同类或同属一个上位类型的跨表列值，计算重合程度。回答问题时，代理搜索每表一份的说明文件，写程序查底表；一种模式让它按需索取关联，另一种随搜索结果附上关联。输出由基准自带规则验收，不会修改真实客服记录。完整设想还包括置信度和人工裁决，不能算作原型已验证的功能。生产权限继承和异常交接未测试；企业试用可先让分析师核准键转换，未确认的匹配不进入正式报表。",
+      "evidence": "证据等级：B（公开预印本、外部基准上的作者对照，未见独立复现）。作者把十七个数据集合并为二千八百五十四张表，用一百零四道题测试同一编码代理，每题在三种配置下各运行三次。无说明时正确率为53.2%，两种提供说明的配置都在该值上下一个百分点内；按需索取关系时平均读取的词元少31%，随结果附上时少21%。三十分钟超时的运行没有词元统计，这不是面向全部请求的账单，也没有计入制备和维护表说明的成本。基准及验收器公开并不等于第三方已复测此原型。编辑判断：这支持减少重复探表，不证明普遍提高答案正确率，更不能据一个前缀示例认定该自动改写所有客户编号。",
+      "idea": "给客服数据分析师做一个只读的关联检查页，先限工单和客户两张脱敏表。在执行汇总前展示键覆盖率、未匹配样例和拟用的转换，由数据负责人确认再出草稿。用固定的一批历史问题对照有无说明的耗时与读入词元，另数漏计客户、错误合并和人工复核分钟数，不把成本改善当成对账通过。",
+      "image": {
+        "src": "/cases/graph-rag.png",
+        "alt": "数据关系相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "住宅扩建申请：规划员找材料更快，居民是否就能更早拿到决定？",
+      "type": "公共服务试验｜规划审批与人工决策",
+      "source": "2026-11-25｜伦敦议会公布监督议题；2026-10-30｜英国住房、社区和地方政府部公布 PlanAssist 试验口径。",
+      "url": "https://www.london.gov.uk/who-we-are/what-london-assembly-does/london-assembly-press-releases/ai-planning-tools-rolled-out-across-london-boroughs",
+      "relatedLinks": [
+        {
+          "label": "英国政府：原始指标、测试范围及决策责任",
+          "url": "https://www.gov.uk/government/news/faster-planning-decisions-as-new-rules-and-ai-tackle-delays"
+        }
+      ],
+      "summary": "居民想扩建厨房，规划员需要把申请材料、地方政策和地块限制放在一起判断，而不是在不同文件之间反复寻找依据。英国地方政府试用的 PlanAssist 把这些资料汇集起来，交给规划员一份可核对依据的初步评估。十一月伦敦议会把人员能力、资源和监督列入调查议题，值得关注的不是一次模型发布，而是谁有条件复核这份评估。工具能准备材料，审批责任并没有随之移交；对申请人来说，找文件少用几分钟和少等一次委员会排期是完全不同的改善。",
+      "design": "输入是一宗规划申请及适用于该地点的政策和限制。系统整合资料，找出与申请有关的信息，生成附依据的初评；受训规划员审阅申请并作决定。扩围阶段拟让各地在常规流程旁使用工具，而不是切断原来的处理路径。公开说明没有披露底层模型版本、检索排序、谁能更新政策库、用户可见哪些案件，或超时是否自动转回人工。对地区政策有冲突或无法核实来源的条目，编辑建议保留在未决清单，由经办人查验原件后签字；这不是试点已经实现的自动控制。",
+      "evidence": "证据等级：B（主管部门试验通报，非独立效果评估）。可确认的是首轮涉及卡姆登、巴尼特和多塞特三个地方政府，随后扩至十五个，计划测试十二个月。政府报告关键规划任务耗时减少58%，并把常规家庭申请从八周缩到四周与改革联系起来，但没有公布逐案等待时间、样本量、质量复核标准或对照组。同一通报还提到简易案件的决策授权改变及增聘人员，不能将全部周期变化归给工具。伦敦议会引用的也是这份政府数字，并未独立复测；供应商对效率的评价不构成另一组观测。编辑判断：据此可以提出查资料是否节时的假设，尚不能给居民承诺具体办结日期。",
+      "idea": "给设施改造审批组做一张证据核对卡，先只收一种小型改造申请和一个园区现行规则。工具列出相关条款、版本及尚缺材料，由经办人确认适用性，不自动批准。用同批旧案对比人工与辅助查找的分钟数、关键限制漏列数，并另记从收件到签批的总时长。",
+      "image": {
+        "src": "/cases/gov-ai-assessment.png",
+        "alt": "公共部门评估相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    }
+  ],
+  "projectIdeas": [
+    {
+      "title": "客服草稿的内外分栏测试",
+      "description": "支付客服主管选一种不涉及账户变更的咨询，交替使用原模板和双栏草稿。坐席核实内部待办后才发信；质检盲审误承诺、内部备注外泄、七天复联和含修改的处理分钟数。",
+      "tags": [
+        "客服",
+        "人工复核"
+      ]
+    },
+    {
+      "title": "客户工单关联的漏行检查",
+      "description": "让数据分析师在脱敏副本上用两张表汇总工单。工具只读，遇到未匹配编号就列出数量和样例，数据负责人签认映射后才出报表。比较按需与默认附上关系说明的漏计率、复核时间及每份合格报表成本。",
+      "tags": [
+        "数据分析",
+        "评估"
+      ]
+    }
+  ],
+  "translations": {
+    "en": {
+      "thesis": "When a support assistant writes “check the account first,” that is a task for staff, not a promise ready to send. Today’s four sources examine similar handoffs: response guidance, file permissions, table relationships and planning evidence can be prepared ahead of time, but each email, query or application still needs a clear distinction between work done and work awaiting confirmation.\n\nThese pilots should not share a single savings percentage. Support needs to track whether a sent reply brings the case back into the queue; search must test what a formerly authorized user can see; joins must account for missing rows; planning assessments must link conclusions back to evidence. The most useful acceptance-test column may be: if the assistant is wrong, how would the next person notice?",
+      "takeaways": [
+        "Catchball separates customer replies from internal guidance. Average handling time of 3.8 minutes per email supports further draft trials, but without rework and repeat-contact data it does not justify automatic sending.",
+        "After SharePoint is connected to Genie, ingestion access, a user’s access to a result and deletion from the index are distinct. Start revocation timing when the source actually denies access, not when an administrator clicks a button.",
+        "Column-relationship notes spared the agent repeated table exploration. On-demand notes cut average input tokens read by 31%, with accuracy close to baseline. Budget for maintaining the notes; input savings are not total bill savings.",
+        "PlanAssist’s 58% concerns selected planning tasks. To assess resident benefit, separate evidence-gathering time, requests for additional material and time awaiting a decision, and record concurrent changes to staffing and decision authority."
+      ],
+      "contrarian": "More context by default does not always save money. In the table-relationship experiment, on-demand notes saved more tokens than attaching them each time, with both configurations close to baseline accuracy. Our judgment: when only a subset of tasks needs a relationship and an explicit check can catch omissions, prefer on-demand access. Authorization checks are not optional context. Reverse that choice if, on the same local tasks, default notes materially reduce omissions and review time and lower cost per accepted result including upkeep.",
+      "items": [
+        {
+          "title": "One payment-support email, two drafts: separate the customer reply from the rep’s next step",
+          "type": "Customer deployment | Shared inbox and human review",
+          "source": "2026-11-24 | Ingage published an account of Japanese payment provider Catchball’s team trial via PR TIMES.",
+          "relatedLinks": [
+            {
+              "label": "Customer case page linked by the publisher"
+            }
+          ],
+          "summary": "Support staff at Japanese deferred-payment provider Catchball answer both calls and email. A shared inbox did not eliminate the work of deciding whom to ask and how to respond; those steps, not merely wording, can slow a newcomer. The team gave its assistant existing know-how and email templates and asked for two outputs: a draft for the customer and a next-step suggestion for the case owner alone. That distinction matters. Explaining a procedure does not mean that somebody checked this customer's account. The vendor reports less handling time per email, not evidence of a proportionate reduction in time to resolve the customer's problem.",
+          "design": "Email arrives in the existing support platform. The assistant refers to registered knowledge and templates to draft a reply and posts suggested checks or follow-up steps in an internal comment. The two texts have different readers. The team lead reviews daily reports and logs, updating knowledge or instructions rather than merely fixing the individual email. The report mentions drafting in Chinese and English but does not identify the model, retrieval algorithm, role-based send permissions, low-confidence handoff or timeout recovery. It documents drafts and suggestions becoming part of daily work, not authority to send mail independently, change payment status or make commitments for a customer.",
+          "evidence": "Evidence grade: C (named customer in a vendor account; no independent control). The publisher, customer, workflow and unit of measurement are identifiable. The vendor reports average handling time per email falling from at least five minutes to 3.8, about a 24% reduction. That is working time for sorting, checking and replying, not elapsed time from receipt to resolution. About two weeks describes adoption into daily team work after the trial started, not a disclosed observation window for the effect. The team had used the platform for more than ten years, with established templates and centralized intake. The finding cannot be generalized to new teams without that knowledge. No independent timing, message count, case difficulty mix or incorrect reply rate is reported. Our judgment: measure net time including rework before expanding.",
+          "idea": "Pilot drafts for one billing-delivery inquiry type without reading or changing accounts. A representative verifies each outward commitment and decides whether to send; count internal notes accidentally copied into a reply as a separate error. Alternate templates and assistant use among the same staff. Compare handling minutes including edits, incorrect commitments and repeat emails on the same matter within seven days.",
+          "image": {
+            "alt": "Support collaboration",
+            "caption": "Related previously used illustration, not an original image from this issue’s sources."
+          }
+        },
+        {
+          "title": "After an employee transfers, when does the assistant stop showing their former department’s files?",
+          "type": "Enterprise search | Beta release and access-control documentation",
+          "source": "2026-11-23 | Azure Databricks monthly release notes, checked against Databricks’ Genie Search setup documentation.",
+          "relatedLinks": [
+            {
+              "label": "November release notes: SharePoint Online indexing enters beta"
+            }
+          ],
+          "summary": "An employee finds a file from their former department in the assistant. Was it still shared with them, or had the index not caught up with yesterday’s transfer? Databricks added beta SharePoint Online support to Genie Search. It indexes document permissions with content and rechecks access with the source for nonpublic documents at retrieval time. What the indexing application may read and what an employee may see are separate authorizations. The feature retrieves information, not edits to the original; it makes no promise that all caches expire the moment source access is revoked.",
+          "design": "An account administrator connects the source, authorizing ingestion of supported files across the tenant through an enterprise application with a certificate. Individual sites cannot be excluded in this connection. When an employee queries the assistant, retrieval from the index enforces source file permissions. For nonpublic documents the system also checks access with the source at query time and caches the result briefly. The retrieval model, exact cache lifetime and behavior on authorization-service timeout are not specified. An administrator can disable a source to stop serving results without deleting its index. Replacing its certificate instead requires removal, reconnection and full ingestion. Temporary suspension is not deletion of the indexed copy.",
+          "evidence": "Evidence grade: B (official release and configuration records can be cross-checked; no independent deployment evaluation found). The search product became generally available on November 9; it was the additional file source that entered beta on November 23. The vendor says initial indexing may take hours or days. Content and permissions subsequently refresh on a source-dependent schedule affected by data volume and API limits. Deletion at the source removes content from the index on the next refresh, a separate mechanism from query-time permission checks. There are no reported user or document sample sizes, revocation latency distributions, access error rates or service-desk retrieval success rates. Our judgment: this is enough information to design acceptance tests, not to claim suitability for data requiring immediate revocation. One correct denial does not validate all permission combinations.",
+          "idea": "For a knowledge administrator, build revocation acceptance tests in a separate test tenant with synthetic documents. Grant and revoke access for different roles; time the gap between denial at the source and the result disappearing from the assistant. Have an administrator examine each discrepancy and report false allows, false denials and latency by role. Keep live departmental records disconnected while any discrepancy remains unexplained.",
+          "image": {
+            "alt": "Cross-system permissions",
+            "caption": "Related previously used illustration, not an original image from this issue’s sources."
+          }
+        },
+        {
+          "title": "When customer IDs match only halfway, show the agent unmatched examples",
+          "type": "Academic preprint | Controlled cross-database analysis experiment",
+          "source": "2026-11-25 | Koutras et al. submitted Data Agents Need a Map to arXiv.",
+          "relatedLinks": [
+            {
+              "label": "Full paper and three experimental conditions"
+            },
+            {
+              "label": "DAB benchmark and task documentation"
+            }
+          ],
+          "summary": "A support manager can join two identifier columns to count cases by customer and get a plausible result. In the paper’s example, only 55% of identifiers matched because some had a hash prefix. Instead of asking the data agent to investigate from scratch each time, the researchers stored overlap and unmatched examples in searchable table descriptions. All three runs that requested this relationship stripped the prefix; only one of three runs without the atlas did so. Missing rows need not trigger a database error. Returning a number does not mean that all relevant customers were counted.",
+          "design": "The prototype precomputes profiles of table meanings, keys and coverage. A model assigns semantic types, and software compares values across tables for columns with the same type or a shared parent. At query time the agent searches one description file per table and writes programs to examine underlying data. One condition supplies relationships on demand; the other includes them in search results. Benchmark validators check the output; no live support records are changed. Confidence and human adjudication belong to the larger proposal, not validated prototype features. Production permission inheritance and exception handoffs were not tested. In a local pilot, an analyst could approve key transformations and keep unconfirmed matches out of official reports.",
+          "evidence": "Evidence grade: B (public preprint and author-run controls on an external benchmark; no independent replication identified). The authors pooled 17 datasets into 2,854 tables and ran one coding agent three times per question, in each of three settings, on 104 questions. Without the atlas accuracy was 53.2%; both atlas conditions stayed within one percentage point. Average tokens read fell 31% when relationships were requested and 21% when supplied inline. Runs exceeding 30 minutes reported no token counts. This is not a bill for all requests and excludes preparing and maintaining the descriptions. Public tasks and validators do not constitute third-party replication. Our judgment: the findings support reducing repeated exploration, not general accuracy gains. One prefix example cannot justify automatically rewriting all customer identifiers.",
+          "idea": "Build a read-only join check for support analysts using just de-identified case and customer tables. Show key coverage, unmatched examples and the proposed transformation before aggregation; the data owner approves the draft. On fixed historical questions, compare time and input tokens with and without descriptions. Separately count omitted customers, incorrect merges and reviewer minutes. Lower cost does not mean that reconciliation passed.",
+          "image": {
+            "alt": "Data relationships",
+            "caption": "Related previously used illustration, not an original image from this issue’s sources."
+          }
+        },
+        {
+          "title": "Home extensions: if officers find records faster, do residents get decisions sooner?",
+          "type": "Public-service trial | Planning review and human decisions",
+          "source": "2026-11-25 | London Assembly scrutiny announcement; 2026-10-30 | UK Ministry of Housing, Communities and Local Government report on PlanAssist trials.",
+          "relatedLinks": [
+            {
+              "label": "UK government: original metrics, trial scope and decision responsibility"
+            }
+          ],
+          "summary": "For a kitchen extension, a planning officer has to consider the application, local policy and site constraints together rather than hunt through separate files. PlanAssist, being tested by English councils, brings that material together and offers an initial assessment with evidence that officers can check. In November, the London Assembly put staff capabilities, resources and oversight on its inquiry agenda. The question is not which model was released, but who can review its work. Compiling a file does not transfer decision responsibility. For an applicant, a few minutes saved finding a document and avoiding a wait for a committee slot are very different gains.",
+          "design": "The inputs are a planning application and the policies and constraints relevant to the location. The system compiles information and provides an evidence-backed initial assessment; trained officers review applications and make decisions. Councils are to test it alongside their normal processes rather than remove the existing route. Public materials do not specify a model version, retrieval ranking, policy-library write access, case-level visibility or timeout handoff. Where policies conflict or sources cannot be verified, our recommendation is to leave the item unresolved until the officer checks the original and signs off. This is not a claim about an automated control in the trial.",
+          "evidence": "Evidence grade: B (government trial account, not an independent outcome evaluation). Initial testing involved Camden, Barnet and Dorset; testing expanded to fifteen councils and was planned to last twelve months. The government reported 58% less time on key planning tasks and associated the reforms with cutting routine householder processing from eight weeks to four. It did not publish case-level waiting times, sample size, quality review criteria or a control group. The same announcement describes new delegation rules for simple cases and additional staff; the entire change in elapsed time cannot be attributed to the tool. The London Assembly cites the same government figures rather than replicating the trial. Vendor statements about efficiency are not an additional observation. We regard time saved finding information as a testable hypothesis, not a basis for promising residents a decision date.",
+          "idea": "Build an evidence card for a facilities alterations team, limited to one minor alteration type and one campus’s current rules. List relevant clauses, versions and missing materials; an officer verifies applicability, with no automatic approval. Compare manual and assisted lookup minutes and missed material constraints on the same old cases. Record intake-to-signoff time separately.",
+          "image": {
+            "alt": "Public-sector assessment",
+            "caption": "Related previously used illustration, not an original image from this issue’s sources."
+          }
+        }
+      ],
+      "projectIdeas": [
+        {
+          "title": "Test separate internal and external reply fields",
+          "description": "A payment support lead picks one inquiry type requiring no account changes and alternates between the old template and a two-field draft. Staff verify internal tasks before sending. Blind reviewers score false promises, exposure of internal notes, seven-day repeat contact and handling minutes including edits.",
+          "tags": [
+            "Customer support",
+            "Human review"
+          ]
+        },
+        {
+          "title": "Check for dropped rows when joining support cases",
+          "description": "Analysts summarize cases from two de-identified table copies. The read-only tool lists unmatched ID counts and examples; the data owner signs off on mappings before release. Compare on-demand and default relationship notes by omission rate, review time and cost per accepted report.",
+          "tags": [
+            "Data analysis",
+            "Evaluation"
+          ]
+        }
+      ]
+    }
+  },
+  "contentHash": "653535287b6981c2"
+}
