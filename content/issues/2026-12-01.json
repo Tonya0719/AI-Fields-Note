@@ -1,0 +1,221 @@
+{
+  "issue": "ISSUE 097",
+  "date": "2026.12.01",
+  "thesis": "如果财务助手交付了一张错误的表，先不要换模型。先查它读的是哪份文件、采用哪条口径、执行什么运算、改动哪些单元格。本期回溯四组未覆盖资料：近期长文档实验与三项早期开放基准，不把旧研究当作今日新闻。\n\n四项研究的分母不同：一项数通过全部细则的任务，一项改变每道题要搜索的范围，一项给混合证据上的答案打分，一项检查同条指令在不同文件上是否成立。把它们排成模型榜没有意义，把它们接成错误排查顺序则有用。",
+  "takeaways": [
+    "长文档实验中的平均奖励和全项通过率回答不同问题。给签收人看未满足的细则，比只报一个平均分更有用。",
+    "DocFinQA保留题目、放大搜索范围；若给定证据能算对、整份报告却答错，优先查召回与版本，而非更换计算工具。",
+    "TAT-QA的人工与模型差距出现在表和段落已经给定的条件下。检索命中不能代替对单位、证据和运算的复核。",
+    "SpreadsheetBench的多输入测试能揭露针对单表的偶然成功，但正确改了目标格不证明其他区域没被改动。"
+  ],
+  "contrarian": "容易接受的说法是上下文越长，财务助手就越接近可以自动签收。来源事实是整篇报告比预选片段更难，且长文档训练后的严格通过率仍只有24.5%。编辑判断：只要漏一个关键条件就必须退件，先投资取证和验收可能更合算。如果在相同权限、同批文件和相同审阅预算下，扩大上下文持续提高全项通过率、减少严重遗漏并降低总工时，这一优先顺序就应调整。",
+  "items": [
+    {
+      "title": "长报告：逐项验收，比看答案长度更有用",
+      "type": "预印本／长文档训练实验",
+      "source": "2026-11-23，Mehta 等，arXiv",
+      "url": "https://arxiv.org/abs/2611.30090",
+      "relatedLinks": [
+        {
+          "label": "论文网页版",
+          "url": "https://arxiv.org/html/2611.30090"
+        }
+      ],
+      "summary": "读项目报告时，答案看起来完整，不代表每项交付要求都被满足。研究者让模型在接近真实篇幅的专业文档上练习，再按专家拆开的细则逐项验收。一次训练带来的变化，不只是回答更像样：在另一个任务集上，一部分原本完全不得分的交付物开始满足要求。对审核人员，最值得追问的是哪些细则仍然遗漏，而不是报告写了多少字。本研究提供了观察这种变化的实验方法，没有证明长报告可以取消人工签收。",
+      "design": "输入包括任务、专业文档和评判细则。训练用文档文本，评测另给选定页面的图像；模型先从拥有额外上下文的示范中学习，再根据逐项评分调整。训练与评测看到的材料并不相同，因此不能把结果简单归于一种检索技巧。论文还比较了工具使用轨迹，但没有把企业身份、文件授权或超时恢复做成可验收的产品控制。用于内部审阅时，建议先返回带页码的草稿；必要图表打不开就标记该项缺证，由持权审核员补查，不能默认通过。",
+      "evidence": "证据等级：B，预印本作者实验。十个领域共用一套评价思路，训练含1465道专家任务；在100题留出集上，第二轮后所有细则均满足的比例由11.0%升至24.5%，生成量约从9803变为9733个词元，不能把改善解释为简单增加篇幅。另一组220题上，第三轮后零分任务从54个降到10个，平均奖励从0.571升至0.746。两组任务、轮次和指标都不同，不能拼成同一条准确率曲线。没有独立复现或真实签收周期；编辑判断是保留逐项检查有价值，而不是据此采购模型或承诺节省工时。",
+      "idea": "面向项目评审秘书，选一种报告，只检查结论、依据页和待确认事项是否齐全。安排两位审阅者盲审同一批草稿，对分歧逐条裁决；比较全项通过率、重大遗漏数及每份复核分钟数，单列扫描件失败，不让无法读取的任务从分母里消失。",
+      "image": {
+        "src": "/cases/enterprise-deep-research.jpg",
+        "alt": "相关既有研究配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "整份年报：把找证据和做算术分开计分",
+      "type": "同行评审论文／公开数据集",
+      "source": "2024-08，Reddy 等，ACL",
+      "url": "https://aclanthology.org/2024.acl-short.42/",
+      "relatedLinks": [
+        {
+          "label": "公开数据集",
+          "url": "https://huggingface.co/datasets/kensho/DocFinQA"
+        }
+      ],
+      "summary": "分析员拿到的是整份年报，不是出题人预先圈好的段落。DocFinQA保留已有财务题目，换掉了一个看似无关紧要的条件：答题系统现在要自己在长文档里找到依据。这样，同一道增长率问题答错，可能是算式错误，也可能是找到了另一年度同名指标。把后一种情况全部归为模型不会算，就会选错改进方向。对于正在评估财务问答助手的团队，这套材料适合用来构造成对试验，比较给定证据和必须自行寻找证据的差距。",
+      "design": "作者把原题与完整文件配对，比较先检索再作答的流水线和直接读取长上下文的模型。前一种设计先决定哪些片段进入答案，后者把选择证据的压力放在模型内部；两者都不能仅凭最后的数字说明取数正确。建议在业务试点另存报告版本、年度、原表行列和计算式，让复核者沿同一路径重算。论文没有给出企业文档权限同步、审批签名或失败重试的生产配置；遇到同名指标或版本冲突应停止自动填表，转交报表所有者核定口径。",
+      "evidence": "证据等级：A，同行评审且数据公开，结论限于基准。作者为7437道既有问题补上整篇文件，涉及801份文件，平均输入由不足700个英文词扩展到约12.3万个词；最长文件子集也给模型带来困难。题目沿用已有数据，有助于控制问法，却不代表企业临时提出的问题也具备唯一标准答案。公开数据支持检查文件与问题怎样配对，不等于独立团队复现了全部模型结果。实验没有报告财务部门的审批周期、错误入账率或人工节省额。编辑判断：用同题两测定位漏检，比用这一项总分挑选财务软件更可靠。",
+      "idea": "面向财务分析组，挑一类同比问题，固定算式和模型，分别提供审核过的段落与整份年报。分析员只标依据是否正确以及答案是否可重算；对两种条件记录取证成功率、正确证据下的计算错误率和复核时长，初版不连接正式报表。",
+      "image": {
+        "src": "/cases/enterprise-rag-pipeline.png",
+        "alt": "相关既有研究配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "表格旁的脚注：选对单元格也可能算错",
+      "type": "同行评审论文／模型与数据集",
+      "source": "2021-05-17 预印本；2021 年 ACL，Zhu 等",
+      "url": "https://aclanthology.org/2021.acl-long.254/",
+      "relatedLinks": [
+        {
+          "label": "数据与评测",
+          "url": "https://nextplusplus.github.io/TAT-QA/"
+        }
+      ],
+      "summary": "表格给出了金额，旁边的文字才说明这笔金额包含什么。TAT-QA关注这类混合证据：回答可能需要同时读列标题、选单元格、辨认段落里的限定条件，再做比较或聚合。它提供了比让模型直接报出一个数更容易诊断的基线。分析员发现答案不对时，可以先问模型挑出了哪些数，再问为什么做减法而不是除法。这项早期研究的价值在于把错误拆开，而不是让当年的模型成绩充当今天财务产品的能力上限。",
+      "design": "输入是一张表、与它相关的段落和问题。TAGOP用序列标注选择表格单元和文字片段，再用一组符号运算把选中的证据变成答案。因而可以把取错数与用错运算作为两类问题观察；但给定段落本身就是重要前提，系统不承担从全库召回正确年报的职责。研究未描述企业账户、写回权限或需要二次审批的金额门槛。试用时可将原值、单位和运算并排显示给复核人员；脚注无法匹配或单位缺失时保留空值，不能把缺数按零处理。",
+      "evidence": "证据等级：A，同行评审基准，有公开任务说明。作者报告TAGOP的F1为58.0%，比既有最佳基线高11.1个百分点；专家人工为90.8%。这是答案重合度类指标，不是58%的财务交易安全通过，更不是错误金额占比。公开项目页还列出后续方法，故早期基线不宜作为现役系统的排名。同行评审和数据开放能帮助检查设计，但不能代替针对当前模型、同一输入和相同计分规则的独立重测。编辑推断：企业应把单位、符号和分母当作单独的检查项；尚无证据说明这样做一定降低总体工时，复核也可能变慢。",
+      "idea": "面向管理会计，收集带有口径脚注的月报题，只产出取值与算式卡片。由报表负责人独立确认单位、年度、分子分母，再决定是否采用。除最终数值外，统计证据全对率和符号错误数，比较卡片与纯文字回答的人工纠错时间。不自动入账。",
+      "image": {
+        "src": "/cases/arqa-benchmark.jpg",
+        "alt": "相关既有研究配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "会改一张表，不等于换一张表还能改对",
+      "type": "评测论文／开源工作簿",
+      "source": "2024-06-21，Ma 等，SpreadsheetBench 初版",
+      "url": "https://arxiv.org/abs/2406.14991",
+      "relatedLinks": [
+        {
+          "label": "工作簿与评测代码",
+          "url": "https://github.com/RUCKBReasoning/SpreadsheetBench"
+        }
+      ],
+      "summary": "财务运营想把每月重复的表格整理交给助手，演示时往往只给一份工作簿。SpreadsheetBench初版从真实论坛问题出发，为同一条操作指令配多份不同取值的工作簿。一个记住示例答案的方案，可能第一份表做对，换一份就露出问题。它和文本问答的关键区别在于交付物是修改后的文件，能用目标区域的实际内容检查结果。企业可以借用这种验收思路，却不应把公开题通过率当成生产文件可放心覆盖的证明。",
+      "design": "输入是自然语言指令和含不同结构的工作簿，可能有多张表、不规则布局或非文字元素。模型提出操作，评测按指令在多个输入上检验结果，区分一次命中和可重复执行。开源仓库提供任务与评分材料，但企业的身份映射、锁表规则、并发修改和回滚并不是该基准已验证的功能。建议先在副本运行，把变更单元格和未授权区域差异交给表主；超时、公式重算失败或碰到锁定区域即丢弃副本，保留原件和失败原因供复盘。",
+      "evidence": "证据等级：A，初版论文及开源材料可查。作者收集912条真实论坛问题，不是912家公司的长期试点；单条指令对应多份输入，评分意在检验处理不同取值的能力。论文比较单轮和多轮推理并报告与人的差距，不能由此得出今天某种代理在特定公司仍落后多少。论坛求助者倾向于提交棘手且可公开的例子，常规任务、敏感工作簿和多人协作冲突的比例可能不同。仓库与论文来自同一项目，不能算两次独立验证。编辑判断是先检验换输入是否仍正确，再单独测非目标区域有无改动，二者不能相互替代。",
+      "idea": "面向每月合并台账的运营人员，先只允许一次按键值匹配补列，在保留副本的情况下测试不同月份和缺失键。表主逐项确认差异，不授予原件写权限；把全套样例通过率、非目标单元格变化数和退回重做时间一起列入验收清单。",
+      "image": {
+        "src": "/cases/agent-ops.png",
+        "alt": "相关既有研究配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    }
+  ],
+  "projectIdeas": [
+    {
+      "title": "年报取证双盲卡",
+      "description": "财务分析组以同题对比整份报告和人工选段；第二位分析员核页码、单位和算式，记录依据正确率、答案可重算率与复核时间。",
+      "tags": [
+        "取证",
+        "财务"
+      ]
+    },
+    {
+      "title": "台账副本变更闸门",
+      "description": "运营表主仅开放一列补值，拿不同月份的副本做回放。人工确认差异后再采用，逐次统计全套通过率、越界改动数和退件分钟数。",
+      "tags": [
+        "副本",
+        "验收"
+      ]
+    }
+  ],
+  "translations": {
+    "en": {
+      "thesis": "When a finance assistant delivers the wrong spreadsheet, check the file it read, the definition it applied, the arithmetic it used and the cells it changed before switching models. This retrospective combines a recent long-document experiment with three older open benchmarks not previously covered; the older studies are not today's news.\n\nThe denominators differ: tasks satisfying every criterion, the search space per question, answers scored on mixed evidence, and instructions that generalize across files. These are not a model league table. They do suggest a useful sequence for diagnosing mistakes.",
+      "takeaways": [
+        "Mean reward and all-criteria pass answer different questions. Show signatories the unmet criteria, not just an average.",
+        "DocFinQA keeps the question and expands the search space. When supplied evidence works but the full filing fails, check retrieval and version choice before replacing the calculator.",
+        "The TAT-QA gap exists even with the table and paragraphs supplied. A retrieval hit cannot replace checking units, evidence and operators.",
+        "Multiple SpreadsheetBench inputs expose lucky single-file success. Correct target cells do not demonstrate that other regions stayed untouched."
+      ],
+      "contrarian": "A tempting claim is that longer context brings automatic financial sign-off within reach. Whole filings are harder than selected passages; even after long-document training, strict pass was 24.5%. Where a critical omission forces rejection, evidence tracing and acceptance checks may be the better investment. Reverse that priority if longer context consistently improves strict pass, reduces material omissions and lowers total labor on the same files, permissions and review budget.",
+      "items": [
+        {
+          "title": "Long reports: inspect unmet requirements, not answer length",
+          "type": "Preprint / training experiment",
+          "source": "2026-11-23, Mehta et al., arXiv",
+          "relatedLinks": [
+            {
+              "label": "HTML paper"
+            }
+          ],
+          "summary": "A polished report can still omit a required deliverable. Researchers trained a model on professional documents and evaluated it against individual expert criteria. On a separate task set, some outputs that previously received no credit began meeting requirements. Reviewers should ask which criteria remain unmet, not how long the answer is. This is a way to investigate improvement, not evidence that sign-off can be automated.",
+          "design": "Inputs include tasks, documents and rubrics. Training uses text; evaluation also provides selected page images. The model learns first with privileged context and then through rubric rewards. The change cannot be attributed simply to retrieval. Tool traces are compared, but enterprise identity, file authorization and timeout recovery are not validated controls. We propose page-linked drafts and explicit missing-evidence flags for unreadable charts, followed by authorized review.",
+          "evidence": "Grade B: author-reported preprint. Across ten domains, training used 1,465 expert tasks. On a 100-task holdout, strict pass rose from 11.0% to 24.5% after round two, while output went from roughly 9,803 to 9,733 tokens. On a separate 220-task set after round three, zero-credit tasks fell from 54 to 10 and mean reward rose from 0.571 to 0.746. Different rounds, tasks and metrics are not one accuracy curve. Without independent replication or operational acceptance times, the case is for criterion-level checks, not procurement or promised savings.",
+          "idea": "For project review staff, check just conclusions, cited pages and open questions. Have two reviewers independently score drafts and adjudicate disagreements. Compare all-criteria pass, material omissions and review minutes; retain unreadable scans in the denominator.",
+          "image": {
+            "alt": "Related archive illustration",
+            "caption": "Previously published related illustration, not an original image from this source."
+          }
+        },
+        {
+          "title": "Annual filings: score evidence retrieval separately from arithmetic",
+          "type": "Peer-reviewed paper / public dataset",
+          "source": "2024-08, Reddy et al., ACL",
+          "relatedLinks": [
+            {
+              "label": "Public dataset"
+            }
+          ],
+          "summary": "Analysts get whole filings, not passages selected by a question writer. DocFinQA retains existing financial questions but makes the system find its evidence. A wrong growth rate may arise from a bad formula or the same indicator from another year. Calling both arithmetic errors points improvement efforts in the wrong direction. The data support paired trials with supplied versus self-retrieved evidence.",
+          "design": "Questions are paired with full documents. Retrieval pipelines select passages before answering; long-context models must select evidence internally. Neither proves correct sourcing through the final number alone. In a pilot, retain the filing version, year, row, column and calculation for independent reconstruction. The paper does not supply production permission syncing, signature approvals or retry settings. Conflicting versions or definitions should halt autofill and return to the report owner.",
+          "evidence": "Grade A: peer-reviewed public benchmark. The authors supplied whole files for 7,437 existing questions across 801 documents, expanding average context from under 700 words to about 123,000. The longest-file subset remained difficult. Reusing questions controls wording but does not mean ad hoc business questions have unique answers. Open pairs permit inspection, not automatic independent replication. No approval times, booking error rates or labor savings are reported. We recommend paired testing to diagnose retrieval failures, not using the aggregate score to buy software.",
+          "idea": "Give a financial analysis team one year-over-year question type, a fixed model and formula, and either verified passages or whole filings. Analysts check sourcing and reproducibility; record evidence success, calculation errors conditional on correct evidence, and review time. Do not connect production reports.",
+          "image": {
+            "alt": "Related archive illustration",
+            "caption": "Previously published related illustration, not an original image from this source."
+          }
+        },
+        {
+          "title": "Footnotes: the right cell can still yield the wrong answer",
+          "type": "Peer-reviewed paper / model and dataset",
+          "source": "2021-05-17 preprint; ACL 2021, Zhu et al.",
+          "relatedLinks": [
+            {
+              "label": "Data and evaluation"
+            }
+          ],
+          "summary": "A table supplies the amount; nearby prose may define what it includes. TAT-QA asks systems to combine headers, cells and textual qualifications before comparing or aggregating values. Its baseline is easier to diagnose than a bare number: first ask which values were selected, then why the system subtracted rather than divided. The useful legacy is the error decomposition, not a ceiling on modern financial software.",
+          "design": "TAGOP takes a table, associated paragraphs and a question. Sequence tagging selects cells and text spans, then symbolic operators turn them into an answer. Selection and operator errors can be examined separately. The paragraphs are supplied; locating the filing in a corporate corpus is outside scope. Enterprise accounts, write permissions and approval thresholds are not specified. Show values, units and operations side by side. Leave missing units or unresolved notes blank rather than substituting zero.",
+          "evidence": "Grade A: peer-reviewed benchmark with public task documentation. TAGOP reached 58.0% F1, 11.1 percentage points above the prior best baseline; human experts achieved 90.8%. This is an answer-overlap measure, not the share of safe transactions or money lost. The project lists later methods, so the early baseline is not a current ranking. Peer review and open data do not replace independent testing of a current model on identical inputs and scoring. Our inference is to check units, signs and denominators explicitly. Total time savings are unproven; review might take longer.",
+          "idea": "For management accountants, generate evidence-and-formula cards for monthly questions with qualifying footnotes. A report owner checks units, years and both operands before use. Measure fully correct evidence, sign errors and correction time against prose-only answers. Never post automatically.",
+          "image": {
+            "alt": "Related archive illustration",
+            "caption": "Previously published related illustration, not an original image from this source."
+          }
+        },
+        {
+          "title": "One correct workbook edit does not establish repeatability",
+          "type": "Benchmark paper / open workbooks",
+          "source": "2024-06-21, Ma et al., original SpreadsheetBench",
+          "relatedLinks": [
+            {
+              "label": "Workbooks and evaluation code"
+            }
+          ],
+          "summary": "Spreadsheet demonstrations often use a single file. The original SpreadsheetBench starts with real forum questions and tests a single instruction on multiple workbooks with different values. A solution that memorized one example can fail on the next. Unlike textual QA, the deliverable is a modified file whose target cells can be inspected. This acceptance pattern is useful; a public benchmark pass does not authorize overwriting a production workbook.",
+          "design": "Inputs are instructions and workbooks with multiple tables, irregular layouts or non-text elements. Proposed operations are evaluated across inputs to distinguish one-off success from repeatability. The repository supplies tasks and scoring materials, not validated enterprise identity mapping, sheet locking, concurrent-edit handling or rollback. Run on copies and show changed cells and out-of-bounds edits to the owner. Discard the copy after timeout, recalculation failure or a locked region; keep the original and reason for review.",
+          "evidence": "Grade A: original paper and open materials. The 912 forum questions are not longitudinal trials in 912 firms. Multiple files per instruction test handling of changed values. Single- and multi-round comparisons showed a gap to people, not its present size at a specific firm. Forum users select challenging, publishable examples; ordinary tasks, sensitive files and collaboration conflicts may be represented differently. Paper and repository are one project, not independent replications. Test both target accuracy on new inputs and absence of unintended changes.",
+          "idea": "For monthly ledger consolidation, permit only a keyed lookup into one column. Replay copies from different months with missing keys. The owner reviews diffs; deny write access to originals. Track whole-suite pass rate, unintended cell changes and rework time.",
+          "image": {
+            "alt": "Related archive illustration",
+            "caption": "Previously published related illustration, not an original image from this source."
+          }
+        }
+      ],
+      "projectIdeas": [
+        {
+          "title": "Blind paired filing review",
+          "description": "Analysts compare full filings with selected passages for the same questions. A second analyst verifies pages, units and formulas. Measure correct sourcing, reproducibility and review time.",
+          "tags": [
+            "Evidence",
+            "Finance"
+          ]
+        },
+        {
+          "title": "Ledger-copy change gate",
+          "description": "Allow one fill column and replay monthly copies. The owner approves differences before use. Measure suite pass rate, out-of-bounds edits and minutes spent on returns.",
+          "tags": [
+            "Copies",
+            "Acceptance"
+          ]
+        }
+      ]
+    }
+  },
+  "contentHash": "e54813bb2e8c959a"
+}
