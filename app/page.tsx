@@ -10,6 +10,10 @@ const ui = {
   en: { nav: ["Today's view", "Cases", "Projects", "Archive"], picker: "Choose an issue", date: "Issue date", daily: "DAILY IMPLEMENTATION BRIEF", headline: ["From real cases,", "to practical solutions."], tagline: "We unpack real deployments, system design, and evidence limits—and turn them into testable project directions.", judgment: "TODAY'S JUDGEMENT", lens: "Today's lenses", lensLabels: ["Workflow", "Evaluation", "Business metrics", "Evidence"], sources: "SOURCES", evidenceTypes: "EVIDENCE TYPES", directions: "PROJECT DIRECTIONS", updated: "UPDATED 09:30", editor: "EDITOR'S NOTE", caseIndex: "02 / CASE INDEX", caseTitle: "Turn real cases into practical moves.", caseIntro: "Choose a case or a tab to move between the summary, system design, evidence, and project takeaways.", storyTabs: ["Summary", "System design", "Evidence & limits", "Project takeaway"], original: "Read the original source", visual: "SOURCE VISUAL", projectsLabel: "03 / WHAT TO BUILD", projectsTitle: "Small projects worth starting.", projectsIntro: "Start with a narrow question; use real business metrics to decide whether to continue.", project: "PROJECT", archiveLabel: "04 / ARCHIVE", archiveTitle: "Past issues.", archiveIntro: "Filed by month, one issue per day.", archiveHint: "Choose an issue to read it on the homepage.", issueCount: "issues", expand: "Expand", collapse: "Collapse", sourcesCount: "sources", reading: "Reading now", footerLine1: "From real cases to testable solutions.", footerLine2: "Updated daily at 09:30.", top: "Back to top", englishUnavailable: "This issue does not have an English edition yet. Showing the Chinese original.", language: "Language" },
 } as const;
 const viewKeys: StoryView[] = ["summary", "design", "evidence", "idea"];
+// Keep backfill provenance in the source while leaving the public editorial view concise.
+const displayThesis = (value: string) => value
+  .replace(/^本期为[^。]*(?:补刊|缺刊)[^。]*公开。\s*/u, "")
+  .replace(/^This [^.]*backfilled[^.]*issue date\.\s*/iu, "");
 const Arrow = ({ down = false }: { down?: boolean }) => <span aria-hidden="true">{down ? "↓" : "↗"}</span>;
 export default function Home() {
   const [issueIndex, setIssueIndex] = useState(0);
@@ -23,7 +27,7 @@ export default function Home() {
   const briefing = briefings[issueIndex];
   const english = locale === "en" ? briefing.translations?.en : undefined;
   const copy = ui[locale];
-  const thesis = english?.thesis ?? briefing.thesis;
+  const thesis = displayThesis(english?.thesis ?? briefing.thesis);
   const takeaways = english?.takeaways ?? briefing.takeaways;
   const contrarian = english?.contrarian ?? briefing.contrarian;
   const projectIdeas = english?.projectIdeas ?? briefing.projectIdeas;
@@ -127,7 +131,7 @@ export default function Home() {
             {editions.map(({ issue, index }) => <li key={issue.issue}>
               <button type="button" className={`archive-entry ${issueIndex === index ? "is-current" : ""}`} aria-current={issueIndex === index ? "true" : undefined} onClick={() => chooseIssue(index)}>
                 <span className="archive-entry-date"><time dateTime={issue.date.replaceAll(".", "-")}>{issue.date.slice(5).replace(".", " / ")}</time><span>{issue.issue}</span></span>
-                <strong className="archive-entry-title">{(locale === "en" ? issue.translations?.en?.thesis : undefined) ?? issue.thesis}</strong>
+                <strong className="archive-entry-title">{displayThesis((locale === "en" ? issue.translations?.en?.thesis : undefined) ?? issue.thesis)}</strong>
                 <span className="archive-entry-meta"><span>{issue.items.length} {copy.sourcesCount}</span>{issueIndex === index && <span className="archive-current-label">{copy.reading}</span>}</span>
                 <span className="archive-entry-arrow" aria-hidden="true">↗</span>
               </button>
