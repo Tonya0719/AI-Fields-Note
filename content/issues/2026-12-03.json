@@ -1,0 +1,185 @@
+{
+  "issue": "ISSUE 099",
+  "date": "2026.12.03",
+  "thesis": "本期为 2026-12-03 缺期补刊，实际补写日期为 2026-12-10；资料均在该期日期前公开。一次调用成功、规则检查通过或引用格式正确，都不等于业务已经完成。\n\n模拟协作、形式化策略、法律引用与客服诊断分别检查交接、行动约束、证据引用和结果确认；它们测量的不是同一个成功指标。编辑判断是把这些边界接成可追溯的人工工作流，再按真实任务比较完整成本。",
+  "takeaways": [
+    "Cooperation Bench 的一次通过率高于三次全通过率；这是模拟环境下的稳定性信号，不是企业生产失败率。",
+    "Greenlight 可以对已编码规则进行动作检查；厂商预览尚未证明策略本身正确或真实客户减少损失。",
+    "法律 RAG 的结构可用和引用落地是不同指标，引用编号匹配也不能证明判例支持法律结论。",
+    "Samsara 自述首份方案准确率提升不等于客户结案率，客服负责人仍需保留客户确认与人工成本。"
+  ],
+  "contrarian": "常见主张是，只要代理能使用工具并通过规则验证，就可减少人工审批。反例是 Cooperation Bench 中模型常不询问或不等待，而法律 RAG 即使结构合格也常缺少检索引用；AWS 仅证明针对已编码规则的检查，不能证明规则与上下文正确。编辑判断：当关键事实来自同事、政策常变或错误代价高时，先保留人工核验可能比扩大自治更合适。如果代表性真实任务经独立随机对照，显示包含复核和返工的结案成本下降、错误与遗漏不增加，可推翻这一判断。",
+  "items": [
+    {
+      "title": "同事没有回复，Agent不能当任务已完成",
+      "type": "研究基准／模拟任务",
+      "source": "2026-12-01，Scale Labs",
+      "url": "https://labs.scale.com/papers/cooperation-bench",
+      "relatedLinks": [],
+      "summary": "Cooperation Bench 将办公代理放进模拟物业公司：员工留下一个任务，系统要通过邮件和其他工具向不同的模拟同事问问题、等待回复，并通知受影响的人。作者设计75项任务，在22个模型的评测中，最佳模型单次运行通过率为57.3%；若要求同一任务三次都通过，完全解决率为38.7%。这个差距说明一次演示成功不足以判断交接是否稳定，但它仍是作者构造的模拟组织，不是75家企业的现场结果。",
+      "design": "系统输入是离岗员工留下的业务请求，代理可以操作其账户中的工具，与掌握不同信息的同事互动。论文强调信息分散、回复延迟与工作依赖；具体真实企业的身份委托、保留期限、超时转人工和权限撤销不能由此推定。小规模试点应先由经办人确认允许查询的事项，代理只生成待办与询问草稿；未收到必要回复时保持未完成，而不是自行编造。上线前应以实际工单的完成率、重复询问和人工介入时间作对照。",
+      "evidence": "证据等级：B，基准发布方的一手模拟实验，尚不是独立现场部署证据。75为任务数而非企业数；57.3%是最佳模型的单次运行成绩，38.7%要求同一任务三次全部通过，两者分母和统计意义不同。作者报告常见失败包括不询问、不等待及不告知；但模拟同事的行为分布、任务难度和对话规则均由基准设计者决定，无法直接推算生产环境的失败率、节省工时或客户满意度。编辑判断是：应把等待、升级和通知看作可测的交接步骤，而不是只衡量工具调用是否成功。该结果也不能证明接入更复杂工具一定改善交接，更不能作为授权设计已通过安全审核的证据。",
+      "idea": "项目启发：面向物业或内部服务台，选一种需要两名同事确认的请求，先在隔离邮件环境生成提问和催办草稿，未收到回复不自动结案。经办人审批后才发送；用同一批脱敏案例比较遗漏通知数、超时升级率、重复催办次数和每单人工处理分钟数。",
+      "image": {
+        "src": "/cases/entcollabbench.jpg",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "退款前先验证规则，验证通过不等于规则正确",
+      "type": "厂商预览公告",
+      "source": "2026-12-01，AWS",
+      "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/aws-greenlight-preview/",
+      "relatedLinks": [],
+      "summary": "AWS 于12月1日公布 Greenlight 预览，面向能够调用工具的 Agent 增加基于策略的动作审查。团队将退款金额、适用条件等业务规则转换成可供验证的约束，在动作触发前检查计划是否满足规则。价值在于把“代理说自己遵守了规则”换成可以独立检查的过程；但是否真正阻止动作还取决于部署的集成方式和策略设置。文档中的500美元阈值是示例，不是某客户的损失或节省金额。受支持的工具范围与预览区域也需要部署前重新核对。",
+      "design": "系统的输入是操作请求、工具调用参数和由业务人员确定的规则。模型负责提出行动，策略验证组件检查其是否满足形式化条件；接入网关或业务系统时，由执行路径决定验证结论能否阻断写入。规则文本转换为策略后需要业务负责人逐项确认，尤其是退款条件、例外和批准权限。来源并未公开全部客户的身份映射、故障重试或置信度阈值；试点因此应把无结果、超时或规则不一致设为人工处理，不能假称产品默认如此。",
+      "evidence": "证据等级：B，AWS 产品公告和文档能够支持预览功能及其公开边界，不能证明任何客户在生产中减少损失。厂商对形式化验证的表述针对已编码规则，不保证自然语言政策翻译准确、数据完整或权限配置正确。示例中的500美元为阈值示意，不是实测效果；没有随机对照、客户样本、错误率、运行费用或观察周期。编辑判断是，先验证策略本身，再验证动作，比仅在提示词中要求合规更容易复核；独立复测与真实异常样本仍缺失。区域和网关覆盖会变化，采用前还须核对当前文档；产品演示不能替代端到端误拦与误放测试。",
+      "idea": "项目启发：面向退款主管，选一个固定退货场景，录入金额、订单状态和人工批准字段，在沙箱中把10条历史案例分别通过规则与人工复核。规则结果仅作建议，例外由主管决定；记录误放、误拦、复核分钟数和规则版本，不连接真实付款工具。",
+      "image": {
+        "src": "/cases/agentcore-trace-evals.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "法律答案格式正确，不等于引用支持结论",
+      "type": "预印本／法律检索评测",
+      "source": "2026-12-01 初版、12-02 修订，Awasthi 与 Khaparde",
+      "url": "https://arxiv.org/abs/2612.01130",
+      "relatedLinks": [],
+      "summary": "法律检索中，一份排版完整的答案仍可能没有使用检索到的判例。Awasthi 与 Khaparde 的预印本在相同的检索环境下比较五个小模型，分别测量结构可用性、引用是否来自检索集合和生成耗时。Qwen2.5 在50个问题中全部产生可用结构，但仅16%的答案包含至少一个检索到的引用编号；Phi-3 Mini Q4 的对应比例为38%，平均首词延迟为69.11秒。这些指标提供了模型筛选线索，不构成对法律正确性的确认。",
+      "design": "系统接收法律问题，以 BM25 检索相关判例，再把问题与检索文本交给生成模型输出结构化答复和引用。论文评价输出能否解析、引用标识符是否属于检索集合，以及本机推理时间；规则检查与模型生成职责不同。论文没有证明引用段落支持具体论点，也未描述企业身份授权、人工复核界面或生产超时恢复。实际使用应由律师查看原始判例并决定是否采用；未检回材料或引用不匹配时应停止生成结论并标记待复核。",
+      "evidence": "证据等级：B，作者预印本的受控比较，不是法律服务上线试验。五个模型各处理50个问题，引用合规指标只检查标识符是否来自给定集合，不检查判例是否适用或结论是否正确。Qwen 的100%结构可用率不能抵消16%的引用落地率；Phi 的38%也不是法律正确率。69.11秒来自论文指定设备、提示长度和运行参数，不能外推全部硬件。模型输出经常达到长度上限，可能影响结果；未见独立复测、真实律师任务成本或用户收益。判例适用性、实际业务结果与用户信任均未被这个指标覆盖；引用标识匹配本身只是最低限度的检查。",
+      "idea": "项目启发：面向律所知识管理人员，选20个已脱敏的历史问题，只检索内部允许访问的判例并展示原文位置。模型只能生成草稿，律师逐项核对引用与结论；统计可打开引用比例、实质支持率、错误引用数和人工复核分钟，不给出未经审查的法律建议。",
+      "image": {
+        "src": "/cases/customer-service-rag.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "客服代理的初次诊断与客户结案是两件事",
+      "type": "独立新闻／企业访谈",
+      "source": "2026-12-02，CIO",
+      "url": "https://www.cio.com/article/4254556/7-agentic-ai-pitfalls-hiding-behind-successful-pilots.html",
+      "relatedLinks": [],
+      "summary": "12月2日 CIO 采访披露 Samsara 客服 Agent 的部署经验：面向员工的代理在升级案件处理中检索知识库和历史案例，准备初始调查方案。公司 CIO 称团队发现最初只有约30%的方案在首次尝试时准确；经过更严格的评估和轨迹检查，约两个月后该指标提升到超过90%。公司另将客户明确确认问题解决作为结案条件，客户沉默并不算解决。两种指标分别描述内部建议质量和客户结果，不能互相替代。",
+      "design": "升级案件和客户对话进入工作流后，代理读取知识库及历史案例，为坐席汇总调查发现；坐席继续与客户沟通并核对方案。评估人员检查执行轨迹，定位代理走错的步骤并调整系统。报道没有说明具体模型、检索排序、细粒度身份授权、样本量、告警阈值或失败重试机制；不能补写为已部署功能。小范围部署应限制为建议而非自动关闭工单，资料不可访问或方案不明确时回到人工队列，由客户确认结果后才进入结案流程。",
+      "evidence": "证据等级：C，独立媒体采访中的公司高管自述，不是公开随机对照。约30%至超过90%指首次方案准确率，观察期约两个月，不是首次联系解决率，也没有公开各阶段样本数、抽样方式或盲评标准。客户明确确认才计解决是公司描述的业务规则，不能据此计算整体结案率。文章还提到另一个账单 Agent 重构后成本约降80%，但与客服方案准确率不是同一实验，不应合并。编辑判断：生产验收应同时看诊断、客户确认与人工工作量，避免优化活动次数却未解决问题。受访者可能倾向披露成功调整，缺少持续复测与失败案例，因此不能推断其他企业会获得相同改善。",
+      "idea": "项目启发：面向支持团队主管，选同类升级工单做只读诊断助手，展示建议、知识库来源和待确认步骤；坐席决定是否发送，客户明确确认后才结案。用历史工单盲评首份方案准确率、人工修改次数、客户确认率和单案总耗时，并持续记录复核成本。",
+      "image": {
+        "src": "/cases/customer-service-rag.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    }
+  ],
+  "projectIdeas": [
+    {
+      "title": "双人确认的工单交接",
+      "description": "面向物业服务台，选一种须两名同事确认的请求，在隔离环境生成询问和催办草稿；经办人批准后才发送，必要回复缺失时不结案。统计遗漏通知、超时升级与人工分钟数。",
+      "tags": [
+        "交接",
+        "人工复核"
+      ]
+    },
+    {
+      "title": "法律引用核验卡",
+      "description": "面向律所知识管理人员，仅检索获授权判例并显示原文位置，由律师确认是否支持具体结论；在20个脱敏历史问题上记录引用可打开率、实质支持率和复核分钟数。",
+      "tags": [
+        "法律检索",
+        "证据核验"
+      ]
+    }
+  ],
+  "translations": {
+    "en": {
+      "thesis": "This December 3 issue was backfilled on December 10, 2026, using sources public by its issue date. A successful call, a passed rule check or a well-formed citation does not establish that work is complete.\n\nSimulated cooperation, formal policy checks, legal citations and support diagnosis measure different handoff, action, evidence and confirmation boundaries, not the same notion of success. Our inference is to connect them in an auditable human workflow and compare complete costs on real tasks.",
+      "takeaways": [
+        "Cooperation Bench's single-run pass rate exceeds its all-three-run rate; this is a simulation stability signal, not a production failure rate.",
+        "Greenlight checks actions against encoded rules; the preview does not prove policies are correct or customers have reduced losses.",
+        "Structure and retrieval citations are distinct legal-RAG measures; identifier matching does not prove substantive support.",
+        "Samsara's reported improvement in initial plans is not a customer resolution rate; retain customer confirmation and human-cost measures."
+      ],
+      "contrarian": "A common claim is that agents able to use tools and pass rule checks need less human approval. Cooperation Bench instead shows agents failing to ask or wait; legal RAG can have valid structure without retrieved citations. AWS checks encoded rules, not whether rules or context are correct. Our judgment: when colleagues hold critical facts, policy changes frequently or errors are costly, retaining human review may be preferable. Representative independent randomized trials showing lower total resolved-case cost including review and rework, with no increase in errors or omissions, would overturn that judgment.",
+      "items": [
+        {
+          "title": "A colleague has not replied: an agent cannot treat the task as complete",
+          "type": "Research benchmark / simulated tasks",
+          "source": "2026-12-01, Scale Labs",
+          "summary": "Cooperation Bench places an office agent in a simulated property company. An absent employee leaves a request; the agent must ask colleagues, wait for delayed replies and notify affected people. Across 75 tasks and 22 models, the best model passed 57.3% of individual runs, but fully solved 38.7% of tasks when all three runs had to pass. One successful demonstration is therefore not evidence of reliable handoff. These are tasks in one simulated organization, not 75 enterprise deployments.",
+          "design": "The input is a task left by an absent employee; the agent operates that employee's tools and interacts with colleagues who hold different information. The paper highlights information distribution, delayed replies and task dependencies. It does not establish real-enterprise delegation, retention, permission revocation or timeout escalation. In a small trial, a case owner should approve the permissible inquiries, and the agent should draft requests and reminders only. Missing necessary replies should leave the case open rather than inventing an answer.",
+          "evidence": "Grade B: a benchmark creator's simulated experiment, not an independent field deployment. Seventy-five counts tasks, not companies. The best model's 57.3% is per run; 38.7% requires all three runs for a task to pass, so the denominators and meanings differ. The authors identify failures to ask, wait or tell. Simulated colleagues, difficulty and interaction rules are designed by benchmark authors. No production failure rate, labor saving, customer satisfaction or security approval follows from these figures. Our inference is to measure waiting, escalation and notification explicitly.",
+          "idea": "For a property or internal service desk, choose one request requiring two colleagues' confirmation. In an isolated mailbox, draft inquiries and reminders without closing the task until required replies arrive. A case owner approves sending; compare missed notifications, timeout escalations, duplicate reminders and human minutes on the same de-identified cases.",
+          "relatedLinks": [],
+          "image": {
+            "alt": "Related archive illustration",
+            "caption": "Related illustration from the archive, not an original image from this source."
+          }
+        },
+        {
+          "title": "Check the rule before issuing a refund; passing is not proof the rule is right",
+          "type": "Vendor preview announcement",
+          "source": "2026-12-01, AWS",
+          "summary": "AWS announced a preview of Greenlight for governing tool-using agents. Teams translate business policies such as refund conditions into constraints and check proposed actions. The attraction is an independently checkable process rather than relying on an agent's claim of compliance. Whether writes are blocked depends on integration and policy configuration. A $500 refund threshold is an example, not a customer's measured loss or saving. Supported tools and preview regions need checking before deployment.",
+          "design": "Inputs include the operation request, tool parameters and business rules. The model proposes an action; a policy verifier evaluates formalized constraints. The execution integration determines whether the result can block a write. Business owners must review translated rules, exceptions and approval authority. The source does not disclose all customers' identity mappings, retries or confidence thresholds. In a pilot, route unavailable results, timeouts and conflicting rules to people; do not claim this is the default product behavior.",
+          "evidence": "Grade B: AWS's product announcement establishes the preview and its published boundaries, not a reduction in production losses. Formal reasoning applies to encoded rules and cannot ensure natural-language policy translation, data completeness or correct permissions. The $500 figure is an illustrative threshold, not an outcome. No randomized control, customer sample, error rate, runtime cost or observation period is supplied. Our inference is to validate the policy before validating an action. Check current region and gateway support and test false blocks and false approvals end to end.",
+          "idea": "For a refunds supervisor, choose one return scenario and record amount, order status and approval fields. Compare the rule with human review on ten historical cases in a sandbox. Treat the rule result as advice, and let a supervisor decide exceptions. Record false approvals, false blocks, review minutes and rule versions without connecting a real payment tool.",
+          "relatedLinks": [],
+          "image": {
+            "alt": "Related archive illustration",
+            "caption": "Related illustration from the archive, not an original image from this source."
+          }
+        },
+        {
+          "title": "A well-formatted legal answer does not mean its citation supports the claim",
+          "type": "Preprint / legal retrieval evaluation",
+          "source": "2026-12-01 initial version; 2026-12-02 revision, Awasthi and Khaparde",
+          "summary": "A well-formatted legal answer may not cite any retrieved case. Awasthi and Khaparde compare five small models in the same retrieval environment on structural usability, citations to retrieved cases and latency. On 50 questions, Qwen2.5 produced usable structures for all, but only 16% included at least one retrieved citation. Phi-3 Mini Q4 reached 38% and had a mean time to first token of 69.11 seconds. These aid model selection but do not establish legal correctness.",
+          "design": "The system receives a legal question, retrieves prior cases with BM25 and gives the question and retrieved text to a model for a structured response with citations. The study checks parsing, whether citation identifiers belong to the retrieved set and local inference time; rule checks and generation are distinct. It does not establish substantive support or specify enterprise authorization, review interfaces or production timeout recovery. A lawyer should inspect the original cases; absent evidence or unmatched identifiers should stop a definitive answer and require review.",
+          "evidence": "Grade B: authors' preprint and controlled comparison, not a deployed legal service. Five models each handled 50 questions. Citation-grounded response means a structurally usable answer contains at least one identifier from the retrieved set; it does not check legal applicability or correctness. Qwen's 100% structural score does not cancel its 16% grounding rate; Phi's 38% is not legal accuracy. The 69.11 seconds applies to the reported hardware, prompt lengths and settings. Outputs often reached the length cap; independent replication, lawyer labor costs and user outcomes were not reported.",
+          "idea": "For law-firm knowledge staff, choose 20 de-identified historic questions, retrieve only authorized cases and display the source location. The model drafts only; lawyers check each citation and conclusion. Measure openable references, substantive support, erroneous citations and review minutes. Do not issue unreviewed legal advice.",
+          "relatedLinks": [],
+          "image": {
+            "alt": "Related archive illustration",
+            "caption": "Related illustration from the archive, not an original image from this source."
+          }
+        },
+        {
+          "title": "First diagnostic plan and customer-confirmed resolution are different outcomes",
+          "type": "Independent reporting / enterprise interview",
+          "source": "2026-12-02, CIO",
+          "summary": "CIO reported on Samsara's support-agent deployment. An employee-facing agent uses the knowledge base and past cases to assemble an initial investigative plan for escalated cases. Its CIO says only about 30% of plans were initially accurate on the first attempt; after stricter evaluations and trace inspection, the figure exceeded 90% in roughly two months. The company separately counts resolution only after explicit customer confirmation, not silence. Internal suggestion quality and customer outcomes cannot be substituted for each other.",
+          "design": "Escalated cases and customer conversations enter the workflow. The agent uses the knowledge base and case history to assemble findings while a support employee speaks to the customer. Evaluators inspect traces and adjust the system. The article does not specify the model, ranking, fine-grained permissions, sample size, alert thresholds or retries. A pilot should restrict the assistant to recommendations rather than automatic closure; inaccessible material or unclear plans return to a human queue, with customer confirmation before closure.",
+          "evidence": "Grade C: an independent publication reporting a company executive's claim, not a public randomized trial. The approximately 30% to over 90% figures refer to first-attempt plan accuracy over about two months, not first-contact resolution; sample counts, sampling and blinded scoring are undisclosed. Customer confirmation as the condition for resolution is a reported business rule, not an overall resolution rate. A separate billing agent's approximately 80% cost reduction is not the same experiment. Selection of successful changes and missing ongoing tests limit external validity. Measure diagnosis, customer confirmation and human effort separately.",
+          "idea": "For support managers, pilot a read-only diagnostic assistant on one class of escalated tickets, showing proposals, knowledge sources and outstanding checks. The employee decides what to send; a customer must explicitly confirm before closure. Blind-review first-plan accuracy, edits, confirmation rate and total human time including review.",
+          "relatedLinks": [],
+          "image": {
+            "alt": "Related archive illustration",
+            "caption": "Related illustration from the archive, not an original image from this source."
+          }
+        }
+      ],
+      "projectIdeas": [
+        {
+          "title": "A ticket handoff requiring two confirmations",
+          "description": "For a property service desk, choose one request requiring two colleagues' confirmation. Draft inquiries and reminders in isolation; the owner approves sending and missing replies prevent closure. Count missed notices, escalations and human minutes.",
+          "tags": [
+            "Handoff",
+            "Human review"
+          ]
+        },
+        {
+          "title": "Legal citation verification card",
+          "description": "For law-firm knowledge staff, retrieve only authorized cases and show source locations. A lawyer verifies substantive support. On 20 de-identified questions, track openable citations, support rate and review minutes.",
+          "tags": [
+            "Legal retrieval",
+            "Evidence review"
+          ]
+        }
+      ]
+    }
+  },
+  "contentHash": "7aebd4236a0cbce5"
+}
