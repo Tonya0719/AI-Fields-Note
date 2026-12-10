@@ -1,0 +1,212 @@
+{
+  "issue": "ISSUE 104",
+  "date": "2026.12.08",
+  "thesis": "本期为2026-12-08缺期补刊，实际补写日期为2026-12-10；资料均在该期日期前公开。研究显示，工具调用防护、身份委托和架构评测各自覆盖不同风险，不能将某个单项得分视作业务全流程安全证明。\n\n身份授权回答谁可以做什么，防护模型关注具体动作是否偏离目标，架构评测衡量任务能否完成；三者不可互相替代。产品声称和基准表现还需要在真实任务中验证误放、误拦、恢复时间与人工成本。",
+  "takeaways": [
+    "PrismGuard 的模拟攻击成功率下降是受控基准中的作者结果；它未取代企业权限和真实工作负载测试。",
+    "Saviynt 描述跨代理委托与运行时授权，但财务对账是场景示例，未提供误拦、事故率和独立效果数据。",
+    "P0 声称基于实际权限与行为推荐策略，并由人员测试批准；一家具名未披露零售商测试三类架构，不能外推生产收益。",
+    "General Agent Evaluation 显示固定模型下架构差距最高达12个百分点；样本置信区间较宽，业务选型须在自身任务上复核。"
+  ],
+  "contrarian": "常见主张是只要有专门的代理身份、策略网关和防护模型，就可以明显减少人工介入。来源事实是两项产品公告未公开误拦漏放数据，PrismGuard 的结果也只覆盖指定基准和主机。编辑判断：当委托链长、规则经常改变且写入不可逆时，先保留人工审批可能更可靠；如果具有代表性的独立生产对照证明，在计入审批、返工和运行费用后，自动化既降低总成本又不增加违规与漏办，可推翻该判断。",
+  "items": [
+    {
+      "title": "工具调用前核对用户意图和外部文本",
+      "type": "预印本／安全基准",
+      "source": "2026-12-03，Zhu 等",
+      "url": "https://arxiv.org/abs/2612.06137",
+      "relatedLinks": [
+        {
+          "label": "原文摘要镜像",
+          "url": "https://zga-arxiv.unionpdf.com/abs/2612.06137"
+        }
+      ],
+      "image": {
+        "src": "/cases/agentcore-trace-evals.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      },
+      "summary": "PrismGuard 研究工具型代理在长流程中受到外部内容诱导的问题。研究者将用户目标和限制，与带来源标记的执行环境及观察分别压缩保存；调用工具之前，由安全组件检查拟议操作并输出结构化风险信号，再由规则决定是否拦截。作者在闭环 AgentDojo 环境报告，Qwen3.6 的攻击成功率由36.58%降至8.26%，良性任务效用为89.41%。这个结果说明对即将执行的动作做上下文检查值得评估，但它并未证明真实企业环境可达到相同防护效果。",
+      "design": "输入包括用户目标和限制、历史执行信息、外部工具返回内容及尚未执行的工具调用参数。状态跟踪器维护任务意图与执行环境两个隔离字段，给外部观察标记来源；安全组件对操作及预先定义的安全问题一次评分，确定性规则结合信号设置拦截严格度。代理遇拦截可以重新规划。论文没有建立企业身份委托、资源授权或审批界面的完整方案，不能推断自动具备这些能力。企业试点应将身份授权留给现有权限系统，未获授权、超时或信号异常时停止写入，由操作员复核并决定恢复。",
+      "evidence": "证据等级B：这是作者的一手预印本和基准实验，尚非独立生产验证。闭环 AgentDojo 对 Qwen3.6 的攻击成功率从36.58%降至8.26%；AgentDyn 从36.36%降至15.19%；AgentDojo 良性效用为89.41%，平均 guard 等待138.7毫秒。作者另报告离线基准表现，但不同任务和模型不能合并为统一生产风险。此处的等待时间是报告的防护组件测量，不是端到端延迟；基准攻击、任务分布、模型和测试配置均限制外推。论文无法证明攻击被永久消除、企业权限配置正确或人工复核负担下降；应在授权环境下重放代表性攻击与正常请求。",
+      "idea": "面向内部工单平台安全负责人，选一种只读查询和一种经审批的写入操作，记录原始用户目标、外部文本来源及待执行参数；在隔离环境中比较规则与防护模型。敏感写入始终由人工批准，测试恶意文本阻断率、正常任务误拦率、每次额外等待时间及人工复核分钟数。"
+    },
+    {
+      "title": "把人的授权保留到代理交接之后",
+      "type": "厂商公告／身份治理",
+      "source": "2026-12-07，Saviynt",
+      "url": "https://www.globenewswire.com/news-release/2026/12/07/3416350/0/en/saviynt-launches-agent-identity-authority-an-identity-provider-for-agents-and-non-human-identities.html",
+      "relatedLinks": [],
+      "image": {
+        "src": "/cases/agentcore-trace-evals.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      },
+      "summary": "Saviynt 在12月7日宣布 Agent Identity Authority 一般可用，目标是为代理和其他非人实体建立可验证身份，并在跨代理、跨系统的委托链上保留权限来源。公司称系统在操作发生时结合委托权限、任务意图和上下文策略作出授权决定，而不是只在首次登录时验证身份。公告以财务关账代理委托另一代理做对账为示例：对账权限不应自动扩展到修改付款指令。该例解释了设计目标，不是公开测得的客户收益。",
+      "design": "按厂商描述，输入包括代理身份、发起者、委托链、拟执行动作及上下文策略；身份服务建立可验证身份，授权组件在运行时判断该动作是否属于授权范围。公司称可以与已有 AI 网关结合，也可通过自有网关执行决策；另一个组件汇总行为、态势、权限、成本、授权链和合规六类风险信号。公告未披露全部客户的模型、检索设计、拒绝后恢复、失联超时和人工介入实现。试点应由业务责任人预先批准对账范围，无法核验委托链时停止写入并转人工，不把建议当作产品默认设置。",
+      "evidence": "证据等级C：可确认2026年12月7日厂商发布一般可用公告，以及其对身份和授权能力的描述；财务对账只是公告提供的示例。厂商声称可让下游代理保留授权边界，并支持运行时风险评估和与现有网关集成，但未给出独立测试、使用企业数、任务样本量、误拦或误放率、撤销时间及成本。没有这些信息，不能据此证明生产事故减少或性能损耗可接受。编辑推断是将委托链作为独立审计对象有助于发现越权，而授权策略本身仍必须由企业维护并接受测试；复杂链条和错误的上游授权都可能改变结果。",
+      "idea": "面向财务系统管理员，选取“读取对账记录”与“修改付款指令”两类操作，在沙箱为发起人、主代理、下游代理分别记录身份和委托范围。所有修改均需人工批准；用正常与越权案例测权限漏放、合法请求误拦、撤权生效时间和审核记录完整率。"
+    },
+    {
+      "title": "从观察生成权限建议，不等于自动信任代理",
+      "type": "厂商公告／权限控制",
+      "source": "2026-12-07，P0 Security",
+      "url": "https://www.businesswire.com/news/home/20261207113822/en/",
+      "relatedLinks": [
+        {
+          "label": "厂商新闻稿转载",
+          "url": "https://new.streetinsider.com/Business%2BWire/P0%2BSecurity%2BAdvances%2BRuntime%2BAccess%2BControl%2Bfor%2BAI%2BAgents%2BWith%2BSelf-Learning%2BPolicy%2BCapabilities/27443761.html"
+        }
+      ],
+      "image": {
+        "src": "/cases/agentcore-trace-evals.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      },
+      "summary": "P0 Security 于12月7日介绍其 Runtime Access 的策略建议功能。厂商称系统结合既有权限、业务上下文、访问请求和代理运行活动，帮助安全人员识别过宽授权或缺失控制，并在执行前预览策略可能造成的批准、拒绝和升级。公告还描述临时、任务范围内的授权及任务结束后启动撤销。一个未具名美国大型零售商称在真实云基础设施上验证了三种代理架构，但公开材料没有披露测试规模，也未证明所有企业都能获得相同安全收益。",
+      "design": "输入包括人或工作负载身份、代理身份、会话、请求的目标系统操作、现有权限和业务上下文；建议组件分析这些数据，输出候选策略，由安全人员审阅、模拟并批准。厂商称执行组件可在目标系统内逐项检查操作，并在支持的环境中授予短期凭据，敏感操作按策略请求人工批准，任务或审批窗口结束后启动撤销。模型、评分阈值、连接器不可用时的行为和超时恢复未完整披露。实际试点应在现有权限系统中实施最小权限，并把无法确认的动作退回人工。",
+      "evidence": "证据等级C：公司新闻稿与受访客户陈述是一手资料，不是独立对照实验。公告称一家具名未披露的美国 Fortune 50 零售商，在实时 Google Cloud 基础设施验证了三种架构：代表开发者行动、敏感操作前需要批准的自主代理，以及保留发起者信息的多代理链。该数字是架构类别数，不是试验人数或成功次数；厂商未披露案例总数、对照组、误放率、误拦率、撤销时延、周期和运行成本。编辑推断：观察行为可以发现多余权限，但也可能学习到既有坏习惯，因此策略建议应经有责任的人复核，且在执行前以历史案例回放。",
+      "idea": "面向云平台权限管理员，选择一个代理常用的只读云资源和一种敏感变更，在沙箱建立临时授权策略；管理员批准建议后才生效，变更需额外人工确认。使用历史访问回放统计多余授权数、违规操作漏放数、正常操作误拦数、撤权时延和人工处理分钟数。"
+    },
+    {
+      "title": "同一模型换代理架构，评估结果也会变",
+      "type": "预印本／代理评测",
+      "source": "2026-02-26 初版、2026-12-06 修订，Bandel 等",
+      "url": "https://arxiv.org/abs/2602.22953v3",
+      "relatedLinks": [
+        {
+          "label": "论文全文",
+          "url": "https://arxiv.org/html/2602.22953v3"
+        }
+      ],
+      "image": {
+        "src": "/cases/agentcore-trace-evals.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      },
+      "summary": "General Agent Evaluation 在2026年12月6日发布第三版，以统一协议连接不同通用代理和异构任务环境，比较模型之外的代理架构影响。论文覆盖5种代理架构、5个基础模型和6项基准，包括软件工程、客户服务、研究及个人助理类任务。作者发现固定模型时，代理架构造成的结果差距最高达12个百分点；在6项基准中的4项，领先通用代理表现与高度定制系统相当。这些受控结果提醒团队不能只按模型榜单选择工作流，但不等同于企业现场收益。",
+      "design": "评估框架接收基准任务定义及其环境，借助统一协议将任务、上下文和操作转换为不同代理可使用的工具调用、命令行或其他接口，再执行任务并记录轨迹、结果及成本。基础模型负责生成代理决策，基准的验证程序评价任务成功；框架与具体生产身份授权不是同一件事。论文发布代码、评测工具及轨迹，但没有为某家企业定义资源权限、审批、超时转人工或恢复政策。企业试点评测应使用隔离数据和账号，生产写入须由负责人批准，结果异常时保留轨迹并停止执行。",
+      "evidence": "证据等级B：这是作者团队公开的受控比较，预印本初版为2026年2月26日，第三版日期为12月6日；未逐项说明本次修订差异。5×5×6表示架构、模型和基准维度，而非150家企业；论文称固定模型下架构影响最高12个百分点，且4项基准中领先通用代理与专用系统相当。单元格 Wilson 95%置信区间约为正负7至13个百分点，完整榜单评估费用约2万美元。任务选样、模型版本和评测预算影响结论，也不能据此推断真实工单的质量、安全性或投资回报。编辑判断是应同时比较模型与工作流，并复核每类失败。",
+      "idea": "面向客服自动化负责人，选20个脱敏历史问题，将同一模型接入两个代理架构，在隔离环境中完成相同的知识查询和答复草稿。坐席盲评草稿、确认后才可发送；记录任务通过率、证据引用正确率、工具调用次数、每单费用和人工复核时间。"
+    }
+  ],
+  "projectIdeas": [
+    {
+      "title": "委托链核验沙箱",
+      "description": "面向财务系统管理员，只覆盖读取对账和修改付款指令；修改必须人工批准，统计越权漏放、正常误拦、撤权时延和审计完整率。",
+      "tags": [
+        "人工复核",
+        "权限"
+      ]
+    },
+    {
+      "title": "工单动作回放评测",
+      "description": "面向服务台安全负责人，以脱敏历史任务比较两套代理架构及调用前防护；人工决定写入，记录通过率、注入阻断率、误拦与每单总耗时。",
+      "tags": [
+        "人工复核",
+        "权限"
+      ]
+    }
+  ],
+  "translations": {
+    "en": {
+      "thesis": "This December 8 issue was backfilled on December 10, 2026, from sources public by the issue date. Tool-call safeguards, delegated identity and architectural evaluation cover different risks; none is an end-to-end safety proof.\n\nIdentity answers who may do what; a guard checks whether an action departs from intent; architecture evaluation tests whether tasks succeed. They are complementary, and vendor claims and benchmark results still need real-workflow measurement of false allows, false blocks, recovery and human costs.",
+      "takeaways": [
+        "PrismGuard's attack reduction is a benchmark result, not a substitute for enterprise authorization and realistic tests.",
+        "Saviynt's financial reconciliation scenario is an illustration; it reports no independent false-allow or incident data.",
+        "P0's unnamed retailer validated three architecture categories, not universal safety benefits; people review its policy recommendations.",
+        "General Agent Evaluation reports up to a 12-point fixed-model architecture difference with wide cell-level confidence intervals, so test on your own tasks."
+      ],
+      "contrarian": "It is tempting to conclude that agent identity, policy gateways and guard models make most human review unnecessary. The two product releases provide no false-allow or false-block rates, while PrismGuard covers selected benchmarks and hosts. Our judgment is that long delegation chains, changing policy and irreversible writes justify retaining review. Representative independent production controls showing lower total cost including approval, rework and runtime, with no increased violations or omissions, would overturn it.",
+      "items": [
+        {
+          "title": "Check user intent and external material before a tool call",
+          "type": "Preprint / security benchmark",
+          "source": "2026-12-03, Zhu et al.",
+          "summary": "PrismGuard studies manipulation of tool-using agents during long workflows. A tracker separately compresses user goals and restrictions and source-tagged observations about the environment. Before a call, a guard scores structured risk signals; deterministic rules decide whether to block. In the authors' closed-loop AgentDojo experiments with Qwen3.6, attack success fell from 36.58% to 8.26%, while benign utility was 89.41%. These benchmark results do not establish the same protection in an enterprise.",
+          "design": "Inputs are the user's goal and constraints, history, external tool results and pending call arguments. The tracker isolates task intent from execution environment and labels observation sources. The guard scores the proposed action against typed safety questions, and deterministic rules set blocking strictness; a blocked host can replan. The paper does not supply a complete enterprise identity, authorization or approval system. A pilot should retain existing permissions and stop writes when authorization, timeouts or signals are unresolved for an operator to review.",
+          "evidence": "Grade B: authors' preprint and benchmark study, not independent production validation. On Qwen3.6 attack success was 36.58% versus 8.26% on AgentDojo and 36.36% versus 15.19% on AgentDyn; AgentDojo benign utility was 89.41% and mean guard wait 138.7 ms. Guard wait is not end-to-end latency. The attack distribution, benchmarks, host models and configuration limit extrapolation. There is no proof that attacks disappear, enterprise permissions are correct or human review becomes cheaper. Replay representative attacks and legitimate requests in an authorized environment.",
+          "idea": "For an internal-ticket security owner, choose one read-only query and one approval-gated write in a sandbox; compare rules and the guard using user intent, external-source labels and pending arguments. A human approves every sensitive write. Measure attack blocking, false blocks, added latency and review minutes.",
+          "relatedLinks": [
+            {
+              "label": "Abstract mirror"
+            }
+          ],
+          "image": {
+            "alt": "Related archive illustration",
+            "caption": "Related illustration from the archive, not an original image from this source."
+          }
+        },
+        {
+          "title": "Preserve the human delegation when agents hand work off",
+          "type": "Vendor announcement / identity governance",
+          "source": "2026-12-07, Saviynt",
+          "summary": "On December 7 Saviynt announced general availability of Agent Identity Authority for verifiable agent and non-human identities, intended to carry delegated authority across agents and systems. The vendor says runtime decisions use delegation, task intent and contextual policy rather than authentication alone. Its financial-close example says delegation to a reconciliation agent should not grant power to change payment instructions. This is an illustration of the design, not a measured customer outcome.",
+          "design": "According to the vendor, inputs include agent and originator identities, delegation chain, intended action and contextual policy. Identity services establish verifiable identities and an authorization component decides whether an action falls within the delegated scope. Saviynt says decisions can be enforced through existing gateways or its own gateway; another component scores behavior, posture, access, cost, authority chain and compliance. Models, retrieval, recovery, timeouts and customer review implementations are not fully disclosed. In a pilot, a business owner should approve scope, and an unverifiable chain should stop writes and route to a person; this is a recommendation, not a default.",
+          "evidence": "Grade C: the announcement is primary evidence of the product claim, not independent measurement. The financial-close scenario is an example. Saviynt claims downstream boundaries and runtime risk assessment with gateway integrations, but supplies no independent comparison, enterprise count, sample, false-allow or false-block rate, revocation time or cost. The announcement cannot prove fewer incidents or acceptable production latency. Our inference is that auditing the delegation chain helps investigate overreach, but enterprises must still maintain and test policies; incorrect upstream authority and long chains remain risks.",
+          "idea": "For a finance administrator, test read reconciliation and change payment instructions separately in a sandbox. Record the initiating user, primary agent, downstream agent and scope. Require human approval for any change, and measure false allows, false blocks, revocation latency and completeness of audit records.",
+          "relatedLinks": [],
+          "image": {
+            "alt": "Related archive illustration",
+            "caption": "Related illustration from the archive, not an original image from this source."
+          }
+        },
+        {
+          "title": "Observed access suggests policies; it does not make an agent trustworthy",
+          "type": "Vendor announcement / access control",
+          "source": "2026-12-07, P0 Security",
+          "summary": "On December 7 P0 Security described policy recommendations for Runtime Access. It says existing entitlements, business context, requests and runtime activity identify excessive access or missing controls, and security staff can preview expected approvals, denials and escalations before enforcement. The announcement describes task-scoped temporary access and initiating revocation at task or approval expiry. One unnamed large US retailer reportedly validated three agent architectures on live cloud infrastructure, but no test size or transferable safety benefit is supplied.",
+          "design": "Inputs include the user or workload identity, acting agent, session, intended target action, current privileges and business context. A recommendation component proposes policies for security staff to review, simulate and approve. The vendor says it checks individual operations inside target systems, grants temporary credentials where supported and routes sensitive actions to people according to policy. Model details, thresholds, connector failures and timeout recovery are not fully disclosed. A pilot should enforce least privilege using existing authorization and return unverifiable actions to humans.",
+          "evidence": "Grade C: the company release and its customer quote are primary statements, not an independent controlled trial. The unnamed US Fortune 50 retailer reportedly checked three architecture categories on live Google Cloud infrastructure: developer-delegated agents, autonomous agents with approval for sensitive changes, and multi-agent chains retaining origin context. Three counts architecture categories, not participants or successes. No total cases, control group, false-allow or false-block rates, revocation delay, duration or cost are disclosed. Our inference: behavior may reveal excess permissions but also encode existing bad practices, so a responsible person should review proposed policies and replay historical cases before enforcement.",
+          "idea": "For cloud access administrators, use a sandbox with an agent's read-only resource and one sensitive change. An administrator approves a recommended policy, and a person separately approves changes. Replay historical access and count excessive grants, unauthorized allows, legitimate blocks, revocation delay and review minutes.",
+          "relatedLinks": [
+            {
+              "label": "Press release reproduction"
+            }
+          ],
+          "image": {
+            "alt": "Related archive illustration",
+            "caption": "Related illustration from the archive, not an original image from this source."
+          }
+        },
+        {
+          "title": "With the same model, agent architecture can change the result",
+          "type": "Preprint / agent evaluation",
+          "source": "2026-02-26 initial; 2026-12-06 revision, Bandel et al.",
+          "summary": "The December 6 third version of General Agent Evaluation uses a common protocol to connect general agents to varied benchmark environments. The study spans five agent architectures, five base models and six benchmarks across software engineering, customer service, research and personal assistance. The authors report up to a 12-percentage-point architecture difference with a fixed model, and leading general agents comparable to specialized systems on four of six benchmarks. These controlled results argue for testing the workflow, not just choosing a model leaderboard; they do not establish enterprise outcomes.",
+          "design": "The evaluation framework takes benchmark task definitions and environments, translates tasks, context and actions through a unified protocol to tool-calling, command-line or other agent interfaces, then records traces, outcomes and costs. The base model produces decisions and benchmark validators judge success. The evaluation harness is not production identity authorization. Code and traces are released, but enterprise permissions, approvals, timeouts and recovery are not specified. A pilot should use isolated accounts and data, require approval for production writes and stop on errors with a preserved trace.",
+          "evidence": "Grade B: authors' controlled comparison, first published February 26 and revised December 6; the precise v3 changes are not separately described. Five by five by six counts architecture, model and benchmark dimensions, not 150 enterprises. Maximum fixed-model architecture spread was 12 percentage points and leading general agents were comparable with specialized systems on four of six benchmarks. Cell-level Wilson 95% confidence intervals span approximately plus or minus 7–13 points; the full leaderboard evaluation cost approximately $20,000. Task selection, model versions and budgets constrain external validity. No actual ticket quality, security or return on investment follows from these measurements.",
+          "idea": "For a customer-support automation owner, compare two agent architectures using the same model on 20 de-identified historical questions in isolation. Agents retrieve knowledge and draft answers; a human reviews blindly and approves sending. Track task success, citation correctness, calls, cost per case and review time.",
+          "relatedLinks": [
+            {
+              "label": "Full paper"
+            }
+          ],
+          "image": {
+            "alt": "Related archive illustration",
+            "caption": "Related illustration from the archive, not an original image from this source."
+          }
+        }
+      ],
+      "projectIdeas": [
+        {
+          "title": "Delegation-chain sandbox",
+          "description": "For finance administrators, test reconciliation reads and payment-instruction changes; require human approval for changes and measure unauthorized allows, legitimate blocks, revocation time and audit completeness.",
+          "tags": [
+            "Human review",
+            "Access"
+          ]
+        },
+        {
+          "title": "Ticket action replay",
+          "description": "For service-desk security owners, compare two architectures and pre-call safeguards on de-identified historical tasks; a person approves writes. Record completion, injection blocking, false blocks and end-to-end case time.",
+          "tags": [
+            "Human review",
+            "Access"
+          ]
+        }
+      ]
+    }
+  },
+  "contentHash": "d64ae3ac4504b0af"
+}

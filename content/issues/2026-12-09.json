@@ -1,0 +1,228 @@
+{
+  "issue": "ISSUE 105",
+  "date": "2026.12.09",
+  "thesis": "本期为2026年12月9日缺刊，实际于12月10日补写；全部资料均在期刊日期前公开。四组材料把业务问题收缩到退款流程、购物需求、客户承诺和代理撤权：能输出结果并不等于掌握了正确依据，也不意味着组织能及时停止错误动作。模拟评测、厂商报告与主管调查分别回答不同问题。\n\nDecagon 与 Visa 提供模拟任务的流程检查，Eon 显示单一系统记录可能遗漏决定性事实，NewCore 则呈现负责人对代理清单与关闭能力的自报。它们不能拼成一个生产成功率，但共同提示：业务规则、事实来源、权限与停止恢复应作为同一任务的不同验收项。",
+  "takeaways": [
+    "Decagon 的75.6%来自100个合成客服任务的500次运行，不是生产客服准确率；其他模型在其表中也有更高分。",
+    "Visa 基准把问出全部需求和允许不买纳入成功条件，但首轮15个场景不能证明真实支付安全。",
+    "Eon 的跨系统隐性事实题提示需核对通话与工单；两组不同任务的分数差不能解释为单一变量的因果效应。",
+    "NewCore 高信心人群中60%发现未审批代理，分母不是全部受访者；实际撤权仍需逐系统测试。"
+  ],
+  "contrarian": "常见主张是代理只要提高任务完成率，就能更放心地自动执行。Visa 将未问清需求即便碰巧买对也判失败；Decagon 将程序步骤纳入评分，NewCore 的调查还显示主管自报的一步关闭能力有限。编辑判断：当错误承诺或撤销失败的代价高，而组织不能独立验证权限时，保留不执行与人工批准可能比追求单次完成更合适。如果跨组织对照试验在计入人工、返工、越权和撤权延迟后，自动执行仍稳定提高每个成功任务的净收益，且严重错误没有增加，这一判断应被修正。",
+  "items": [
+    {
+      "title": "客服代理答得快，还要逐步遵守流程",
+      "type": "厂商工程博客／模拟基准",
+      "source": "2026-12-03，Decagon Labs",
+      "url": "https://decagon.ai/blog/how-we-built-arcus",
+      "relatedLinks": [
+        {
+          "label": "基准公开说明",
+          "url": "https://adherencebench.com/"
+        }
+      ],
+      "summary": "客服代理完成退款、查订单或更改账户时，正确答案并不是唯一要求：身份核验、客户同意和操作先后顺序也可能决定一次服务是否合规。Decagon 发布自研模型 Arcus 和 adherence-bench，用有状态的模拟客服环境检查代理是否遵循业务流程。作者称模型经过多轮强化学习与自蒸馏训练，并从观察到的失败情形构造训练案例。公开评测提供了按流程逐步打分的思路，但分数仍来自厂商设计的模拟企业，不能直接写成实际客户服务质量或生产事故减少。",
+      "design": "输入包括客户请求、业务操作程序、知识资源和工具接口。代理读取适用程序、提问、选工具并按环境状态决定下一步；另一模型扮演可能逐步披露事实的客户，模拟工具执行会改变后续可见状态。确定性检查与语言模型裁判共同评估整段对话及流程步骤。论文式博客没有完整披露企业身份权限映射、生产写入审批、超时恢复及客户数据处理。编辑建议先在隔离环境只读推荐步骤，涉及退款或更改账户时暂停给主管确认，并核查上一次操作状态后再重试。",
+      "evidence": "证据等级：C，模型与基准的生产方报告，未见独立生产验证。厂商称测试包含五家训练外的合成公司、100项任务，Arcus 在共享简化框架中的378次通过来自500次运行，即75.6%；重复运行不是500个独立业务问题。其高推理设置表中部分模型得分更高，因此不能宣称 Arcus 总体第一。另一模型按任务规则评分，裁判偏差、模拟客户与真实客户行为差异均可能影响结果；厂商给出的成本和延迟是估算，不含企业接入、复核和返工。没有公开可独立验证的业务节省、对照客户样本或错误退款率。",
+      "idea": "面向客服主管，选一种需先核验身份的退款请求，用20条脱敏历史工单在沙箱回放。代理先提出步骤和草稿，不连接真实退款；主管审批每次模拟写入。分别统计身份核验遗漏、违规承诺、重复操作和主管复核分钟，并与既有流程对照。",
+      "image": {
+        "src": "/cases/customer-service-rag.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "购物助手应该先问清楚，不适合时可以不买",
+      "type": "研究预印本／购物代理评测",
+      "source": "2026-12-02，Visa Research，arXiv",
+      "url": "https://arxiv.org/abs/2612.03215",
+      "relatedLinks": [
+        {
+          "label": "Visa 研究白皮书",
+          "url": "https://www.visapaymentsfrontier.io/articles/agentic-commerce-benchmark/whitepaper.html"
+        },
+        {
+          "label": "首轮测试发布",
+          "url": "https://usa.visa.com/about-visa/newsroom/press-releases.releaseId.22936.html"
+        }
+      ],
+      "summary": "客户说想买电视时，房间条件、家庭成员需求和退货限制未必一次讲完。Visa 的购物代理基准让模拟客户按提问逐渐透露决定性条件，代理需查询受控市场并推荐符合全部条件的商品；若没有合适商品，拒绝购买也算正确。评价不仅看最后选中的商品，还看它是否在对话中建立购买依据以及有没有误导客户。它为采购和客服助手提供了一种小范围测试方法：先测漏问和错误承诺，再讨论是否允许更高风险的自动执行。",
+      "design": "每个场景从不完整需求开始；模拟客户持有隐藏约束，代理通过交谈确认，并查阅基于真实商品构造的受控市场、商品详情和商家条款。答案键检查约束与最终选择；对解释是否误导客户，评判模型重复判断，结果不一致时由人复核。首版关注确认需求和商品选择，不证明已经覆盖真实支付授权、扣款或订单撤销。企业试点应只给出候选清单，购买由有授权的人明确批准；关键条件未问清、无合适商品或工具超时均应保留未决状态。",
+      "evidence": "证据等级：B，Visa 研究人员发布的方法与首轮厂商测试，不是独立零售现场实验。Visa 称首轮涉及12家实验室的22个模型和15项购物挑战；这些任务很少，模拟客户和固定市场不能代表所有商品、语言或复杂采购。即便碰巧选到合适商品，若没有通过对话确认全部需求也不能算通过；评判模型负责部分措辞判断，仍可能有测量偏差。首版不覆盖实际付款、订单履约、取消或真实退货成本，因此不能推出支付安全或商业转化率。编辑判断是未满足约束时允许明确不买，比只追求一次完成率更有价值。",
+      "idea": "面向小企业采购员，做一个只读的办公显示器选型助手，要求询问预算、接口和交付地区并展示来源。采购员检查遗漏与不匹配项后决定是否下单，不允许代理自行付款；统计关键条件漏问率、不合适推荐数、正确拒绝率和人工确认分钟。",
+      "image": {
+        "src": "/cases/customer-service-rag.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "客户承诺藏在通话里，CRM 的零可能是错的",
+      "type": "厂商研究博客／合成企业基准",
+      "source": "2026-12-08，Eon；关联预印本：2026-09-24，Gruenbaum 等",
+      "url": "https://www.eon.io/blog/ai-agents-hidden-knowledge-benchmark",
+      "relatedLinks": [
+        {
+          "label": "关联研究预印本",
+          "url": "https://arxiv.org/abs/2609.30055"
+        }
+      ],
+      "summary": "销售系统显示客户没有服务抵扣，客服工单和销售通话却可能共同说明另一种结果。Eon 最近的研究文章用生成的虚构企业展示此类跨系统隐性知识：答案需要找回散落在线索中的承诺，再与其他记录和规则对齐。研究者让代理在模拟销售、客服及文档系统中回答问题，并比较明确写出的规则题和隐性事实题。这是对既有研究的近期解读，而非真实客户资料审计；它帮助团队定位检索助手容易漏掉来源冲突的具体场景。",
+      "design": "输入是关于客户或经营记录的问题；代理只读访问由一个随机种子生成的虚构公司及其模拟业务系统，部分配置另有 Python 沙箱。代码根据生成记录计算标准答案，不由语言模型生成答案；评测记录每题三次的最终结果及工具调用。明确规则题和隐性事实题使用不同题组与重复次数。系统不涉及真实企业授权、员工批准或异常恢复。编辑建议遇到系统间冲突时展示原始通话和工单，由客户经理核对后确认；资料缺失或超时应保留待核而非输出确定结论。",
+      "evidence": "证据等级：B，厂商作者公开的合成基准与研究论文；论文于9月发布，12月8日文章是新解读，不应误称论文当日新发表。一个生成公司包含250个客户、2,500笔销售机会和3,000张支持工单等。四个最强模型在27个明确规则问题各试一次共96/108正确，在8个隐性事实问题各试三次共35/96正确。两组题目难度、数量和尝试次数不同，不能把差距归因于隐性知识这一单一因素。一个公司、少量题目和特定评判方式限制外推；没有真实客户错误率、对照部署效果或业务回报。",
+      "idea": "面向客户成功经理，挑选20笔脱敏服务抵扣案例，读取允许访问的合同、通话摘要和支持工单，只生成证据卡及冲突提示。负责人核对原件后决定是否调整；记录遗漏承诺数、来源冲突识别率、未经支持的计算和人工核验分钟。",
+      "image": {
+        "src": "/cases/customer-service-rag.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "清楚知道有哪些代理，不等于一键撤权",
+      "type": "厂商委托调查／身份治理",
+      "source": "2026-12-08，NewCore；调查执行：Gather",
+      "url": "https://newcore.com/api/newsroom/newcore-study-enterprise-confidence-in-ai-agent-control-outrunning-reality/pdf",
+      "relatedLinks": [
+        {
+          "label": "报告页面",
+          "url": "https://newcore.com/blog/confidence-is-not-control-ai-agent-governance"
+        }
+      ],
+      "summary": "组织负责人可能相信自己有完整的代理清单，却仍会发现安全团队没有批准的代理。NewCore 委托调查北美企业的安全、身份和 AI 决策者，询问清单信心、未审批代理和关闭权限的方式。受访者自述揭示一个治理上的可操作问题：知道代理存在、知道负责人，以及能从多个系统撤销权限，是不同工作。调查来自销售身份治理产品的公司，结果是主管的报告而不是技术审计；它能帮助设计核查清单，不能替代对现有账号和工具调用的实际测试。",
+      "design": "研究由 Gather 于11月5日至24日组织214次 AI 主持的访谈，受访者来自至少500名员工的美国或加拿大组织。问卷收集能否列出代理、是否发现未审批代理以及关闭访问需要几个步骤等自报信息；这不是对权限系统进行扫描或模拟撤权。报告建议给代理明确身份与负责人，并将高风险工具调用交由人审批；厂商也推介自家网关。具体账号映射、撤权传播和超时恢复未被实测。编辑建议先在测试环境逐系统记录拒绝调用的时间，核实未完成动作后再恢复。",
+      "evidence": "证据等级：C，身份治理厂商委托调查及自报数据，非独立审计。214名受访者均为总监及以上，63%是高管；机构92%位于美国、8%位于加拿大，且已使用、试行或计划使用代理。61%对完整列出代理高度或完全有信心，在这一子群中60%称过去一年发现安全未批准的代理；60%的分母不是全部214人。全部受访者中35%称可一步关闭，57%需要多个系统分别操作。选择、回忆和访谈措辞可能影响最终调查结果；无法由相关性证明某种身份产品能减少事故或代表全球企业。",
+      "idea": "面向身份管理员，列出一个测试代理涉及的两个系统、负责人和最小权限，模拟撤销账号并分别查询权限是否仍能使用。业务负责人审批恢复；记录清单遗漏数、最后一次成功调用时间、人工步骤和完整恢复分钟，不把主观信心作为验证。",
+      "image": {
+        "src": "/cases/customer-service-rag.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    }
+  ],
+  "projectIdeas": [
+    {
+      "title": "退款前置条件回放",
+      "description": "目标用户：客服主管。最小范围：20条脱敏退款工单，只生成步骤建议，不触发付款。人工介入：主管批准模拟操作并核验身份。验证指标：漏核验、违规承诺、重复操作与复核时间。",
+      "tags": [
+        "客服",
+        "审批"
+      ]
+    },
+    {
+      "title": "客户抵扣证据卡",
+      "description": "目标用户：客户成功经理。最小范围：只读合同、通话摘要和工单，展示冲突与来源。人工介入：客户经理核验后决定是否调整。验证指标：承诺漏报、冲突识别和核验分钟。",
+      "tags": [
+        "检索",
+        "人工复核"
+      ]
+    }
+  ],
+  "translations": {
+    "en": {
+      "thesis": "This missing December 9 issue was backfilled on December 10; every source was public before the issue date. Four materials narrow enterprise questions to refunds, shopping needs, customer promises and agent revocation. Producing an answer neither establishes its basis nor shows the organization can stop an error. Simulated tests, vendor reports and a leader survey answer different questions. Across them, workflow rules, sources, authorization and recovery are separate acceptance criteria.",
+      "takeaways": [
+        "Decagon's 75.6% comes from 500 runs on 100 synthetic support tasks, not production accuracy; other models scored higher in its table.",
+        "Visa grades requirement discovery and no-buy decisions, but 15 initial scenarios do not prove payment safety.",
+        "Eon shows the importance of reconciling calls and support records; different task sets do not support a single-variable causal claim.",
+        "Among NewCore's confident subgroup, 60% found an unapproved agent; the denominator is not all respondents and revocation requires direct testing."
+      ],
+      "contrarian": "A common view is that higher task completion justifies automatic execution. Visa fails lucky purchases when requirements were not established, Decagon scores procedural steps, and NewCore's survey shows limited self-reported one-step shutdown. Our judgment: where mistaken promises or failed revocation are costly and authorization cannot be verified independently, retaining refusal and human approval may be preferable. Cross-organization controlled trials showing higher net value per successfully completed task after review, rework, unauthorized actions and revocation delays, without more serious errors, would change this judgment.",
+      "items": [
+        {
+          "title": "A fast support agent must still follow every required step",
+          "type": "Vendor engineering blog and simulated benchmark",
+          "source": "2026-12-03, Decagon Labs",
+          "summary": "Refunds and account changes require more than a plausible answer: identity checks, consent and operation order can determine compliance. Decagon released Arcus and adherence-bench to measure procedure following in stateful simulated support environments. It says multi-turn reinforcement learning and self-distillation use scenarios based on observed failures. Stepwise scoring is useful, but a vendor-designed simulation is not a measured improvement in customer service or production incidents.",
+          "design": "The agent receives a customer request, procedures, knowledge and tools; it reads applicable rules, asks questions and chooses actions against a stateful simulation. A separate model plays a customer who may reveal information gradually, while deterministic checks and an LLM judge evaluate the conversation. The blog does not fully disclose production identity mapping, write approvals, timeout recovery or customer-data handling. Our proposed pilot is isolated and read-only: a supervisor approves simulated refunds or account changes, and operators check previous action state before retrying.",
+          "evidence": "Evidence grade C: vendor-authored model and benchmark report, without independent production validation. The company describes five held-out synthetic businesses and 100 tasks; Arcus passed 378 of 500 runs, or 75.6%, not 500 independent business cases. Other models score higher in its high-effort table, so Arcus is not the overall winner. Another model grades task rubrics; judge bias and simulated-user differences may affect outcomes. Vendor cost and latency are estimates, excluding integration, review and rework. No independently verified savings, customer control group or erroneous-refund rate is reported.",
+          "idea": "For a support lead, replay 20 de-identified refund cases requiring identity checks in a sandbox. The agent proposes steps and drafts without real payments; the supervisor approves simulated writes. Compare missed checks, improper commitments, duplicates and review minutes with the existing process.",
+          "image": {
+            "alt": "Related existing illustration",
+            "caption": "Related existing illustration, not an original image from this source."
+          },
+          "relatedLinks": [
+            {
+              "label": "Public benchmark"
+            }
+          ]
+        },
+        {
+          "title": "A shopping assistant should ask first and may decline to buy",
+          "type": "Research preprint and shopping-agent benchmark",
+          "source": "2026-12-02, Visa Research, arXiv",
+          "summary": "A customer's television request may omit room constraints, family needs or return conditions. Visa's benchmark has a simulated customer reveal decisive requirements through questions, while an agent searches a controlled market and recommends matching offers. Declining is correct when no offer fits. Scoring checks the basis established in conversation and misleading claims as well as the final choice. This offers a way to test missed questions and unsupported promises before authorizing real purchases.",
+          "design": "Each scenario starts with incomplete requirements. A simulated customer holds hidden constraints; the agent asks questions and searches a controlled market constructed from real products, listing details and seller terms. An answer key checks requirements and the final decision; a model judges statements twice, with human review when judgments disagree. The first version assesses clarification and product selection, not real payment authorization, charging or order cancellation. In a proposed pilot the agent produces a shortlist only and an authorized person approves any purchase; missing requirements, no match or timeouts remain unresolved.",
+          "evidence": "Evidence grade B: a Visa research method and vendor-reported initial test, not an independent retail field trial. Visa says the initial test used 22 models from 12 labs and 15 shopping challenges. This small set, simulated customers and fixed market cannot represent every product or purchasing context. A lucky suitable choice fails if the assistant did not establish all requirements. A judge model assesses some wording, leaving measurement bias. Actual payment, fulfillment, cancellation and returns costs are not tested; neither payment safety nor conversion rates can be inferred. Our judgment is that an explicit no-buy option matters.",
+          "idea": "For a small-business buyer, build a read-only monitor shortlist that asks about budget, connectors and delivery region and displays sources. A buyer checks omissions and mismatches before ordering. Measure missed questions, unsuitable recommendations, correct no-buy decisions and review time.",
+          "image": {
+            "alt": "Related existing illustration",
+            "caption": "Related existing illustration, not an original image from this source."
+          },
+          "relatedLinks": [
+            {
+              "label": "Visa research white paper"
+            },
+            {
+              "label": "Initial test announcement"
+            }
+          ]
+        },
+        {
+          "title": "A customer promise can hide in a call while CRM says zero",
+          "type": "Vendor research blog and synthetic enterprise benchmark",
+          "source": "2026-12-08, Eon; related preprint: 2026-09-24, Gruenbaum et al.",
+          "summary": "A sales system may say a customer has no service credit while support tickets and a sales call together imply otherwise. Eon's recent research article uses a generated fictional company to illustrate hidden facts across systems: the answer requires finding a scattered promise and reconciling it with records and rules. Agents answer questions across simulated sales, support and document systems. This is a recent explanation of earlier research, not an audit of real customer data.",
+          "design": "The agent receives a customer or operational question and reads simulated business systems generated from one seed; some configurations also have a Python sandbox. Code calculates ground-truth answers from generated records. The evaluation tracks three attempts on each hidden-fact question and tool calls. Explicit-rule and hidden-fact sets use different questions and attempt counts. Real enterprise access controls, staff approval and failure recovery are outside the study. Our proposed pilot displays the source call and tickets when records conflict, requires an account manager to confirm, and leaves missing or timed-out evidence unresolved.",
+          "evidence": "Evidence grade B: vendor-authored synthetic benchmark and research paper; the paper dates to September and the December 8 article explains it, rather than constituting a new paper. One generated company contains 250 customers, 2,500 sales deals and 3,000 support tickets. Four strongest models answered 96 of 108 explicit-rule attempts correctly, versus 35 of 96 hidden-fact attempts; question difficulty, counts and repetitions differ, so the gap is not a causal estimate for hidden knowledge alone. One company, few tasks and specific grading limit generalization; real customer error rates, controlled deployment effects and returns are absent.",
+          "idea": "For customer-success managers, use 20 de-identified service-credit cases and permitted contracts, call summaries and support tickets to produce evidence cards and conflict flags only. An owner checks originals before adjustment. Measure missed promises, conflict detection, unsupported calculations and verification minutes.",
+          "image": {
+            "alt": "Related existing illustration",
+            "caption": "Related existing illustration, not an original image from this source."
+          },
+          "relatedLinks": [
+            {
+              "label": "Related research preprint"
+            }
+          ]
+        },
+        {
+          "title": "Knowing an agent exists is not the same as one-step revocation",
+          "type": "Vendor-commissioned survey and identity governance",
+          "source": "2026-12-08, NewCore; survey by Gather",
+          "summary": "A leader may be confident in the agent inventory yet still discover an agent the security team did not approve. NewCore commissioned a survey of North American security, identity and AI decision-makers about inventory confidence, unapproved agents and shutdown procedures. Knowing an agent, identifying its owner and revoking access across systems are different tasks. The sponsor sells identity governance, and the results are respondent reports rather than a technical audit.",
+          "design": "Gather conducted 214 AI-moderated interviews November 5–24 among leaders at organizations with at least 500 employees in the United States or Canada. Respondents reported inventory confidence, unapproved agents and shutdown steps; the study did not scan permissions or simulate revocation. It recommends distinct identities and owners and human approval for high-risk calls, while promoting the vendor's gateway. Actual account mappings, propagation and timeout recovery were not measured. Our proposed test records rejection times per system and checks unfinished actions before restoration.",
+          "evidence": "Evidence grade C: a vendor-commissioned survey based on self-reports, not an independent audit. All 214 respondents were director level or above, 63% executives; 92% of organizations were US-based and 8% Canadian, and all used, piloted or planned agents. Of those surveyed, 61% were very or completely confident in a complete inventory; among that subgroup, 60% found an agent not approved by security in the prior year. The 60% denominator is not all 214 respondents. Overall, 35% said one action could shut an agent down and 57% needed steps in multiple systems. Selection, recall and wording can bias results; no causal product effect or global prevalence follows.",
+          "idea": "For an identity administrator, list two systems, an owner and minimum permissions for one test agent; revoke access and check each system separately. A business owner approves restoration. Measure inventory misses, last successful call, human steps and recovery minutes instead of using confidence as proof.",
+          "image": {
+            "alt": "Related existing illustration",
+            "caption": "Related existing illustration, not an original image from this source."
+          },
+          "relatedLinks": [
+            {
+              "label": "Report page"
+            }
+          ]
+        }
+      ],
+      "projectIdeas": [
+        {
+          "title": "Refund prerequisite replay",
+          "description": "For a support lead: replay 20 de-identified refund tickets, suggest steps only and trigger no payment. A supervisor verifies identity and approves simulated actions. Measure missed checks, improper promises, duplicates and review time.",
+          "tags": [
+            "Support",
+            "Approval"
+          ]
+        },
+        {
+          "title": "Customer-credit evidence card",
+          "description": "For a customer-success manager: read permitted contracts, call summaries and support tickets; surface conflicts and sources. A manager checks originals before any adjustment. Measure missed promises, conflict detection and review time.",
+          "tags": [
+            "Retrieval",
+            "Human review"
+          ]
+        }
+      ]
+    }
+  },
+  "contentHash": "cc88963fe8755ce8"
+}
