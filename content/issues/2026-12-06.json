@@ -1,0 +1,195 @@
+{
+  "issue": "ISSUE 102",
+  "date": "2026.12.06",
+  "thesis": "本期为2026年12月6日补刊，实际补写日期为2026年12月10日，资料均在期刊日期前公开。企业代理的风险不只在能否调用工具：任务意图、规则变更、逐步授权和共享记忆分别需要验证。\n\n四组资料分别测量授权、政策变更、流程顺序和共享上下文；它们无法互相替代。共同的编辑判断是先定义允许读取与执行的最小范围，再检查当前政策、必要确认和结果，由业务人员处理无法判定的边界；模拟结果与厂商指标仍须真实业务对照。",
+  "takeaways": [
+    "SemFW 将任务与工具授权绑定；固定测试中的低攻击成功率不代表真实任务已通过生产验收。",
+    "编排记忆实验显示政策变化会破坏过去成功经验；30%是奖励差距缩小比例，不是成功率增幅。",
+    "adherence-bench 按步骤衡量客服流程，但厂商自建模拟样本和估算延迟不能替代独立现场对照。",
+    "Salesforce 将代理身份与共享记忆结合，内部效果数字缺少基线与样本，第三方身份普遍可用日期在本期之后。"
+  ],
+  "contrarian": "常见主张是给代理加入记忆和策略检查后，就可以大幅减少人工复核。来源事实是，编排基准的特权历史检索在政策变化后仍掉分且未在测试内恢复；SemFW 作者尚未测试干净任务是否能完成，客服评测与 Salesforce 效果也缺独立现场对照。编辑反向判断：政策变化频繁或错误代价高时，保留人工核验可能比扩大自治更有价值。如果在代表性真实工单中，独立随机对照显示自动方案连同复核与返工的总成本更低、越权和错误未增加，这一判断应被修正。",
+  "items": [
+    {
+      "title": "把工具调用绑定任务：授权通过不等于意图正确",
+      "type": "安全研究／预印本",
+      "source": "2026-12-02，Amure 与 Sanni",
+      "url": "https://arxiv.org/abs/2612.03586",
+      "summary": "一条工具返回内容可以诱导代理滥用它本来有权调用的工具，传统授权判断却未必知道用户当前任务。SemFW 提出在 MCP 边界增加按任务签发的凭证，限定可使用工具和资源，再由检查模型判断范围内调用是否服务于任务；高风险可疑调用交给已认证的人处理。作者在固定测试语料中报告范围升级均被阻止，范围内滥用攻击成功率降至最多4.2%。这个结果聚焦工具调用边界，不代表代理已能安全完成全部真实工作。",
+      "design": "可信签发者把用户任务与允许工具、资源写入签名任务凭证；代理提出 MCP 调用后，代理与服务之间的代理网关先检查凭证范围，再让本地检查模型判定是否与任务相符，高风险标记调用转交经过认证的人批准。工具输出和参数的来源可用于降低误报，形式验证模型则检验凭证签发及批准完整性。论文没有证明所有企业的身份映射、超时恢复或生产中断策略；真实接入应拒绝缺失凭证的调用，异常时返回人工队列，由业务负责人决定是否重试，而不是由代理自行扩大权限。",
+      "evidence": "证据等级B：这是作者预印本及其固定语料上的一手实验，并非独立生产试验。论文报告所有受测范围及资源升级被阻止，范围内误用攻击成功率从100%降至最多4.2%，正常调用通过率为85.3%至88.2%；这些数字依赖其构造的任务、检查模型和攻击集合。AgentDojo 多步场景中，追踪目标参数来源后 Gemma 检查器误报从32.4%降至6.9%，不能把两组分母混作同一实验。形式验证依赖建模假设，不证明签发的政策本身正确；作者明确尚未测试凭证能否让代理完成干净任务。编辑判断是把意图与权限分层验收，而非以安全分数替代业务成功率。",
+      "idea": "面向财务运营人员，选一种退款查询工作流，在隔离环境签发只读订单和单一客户范围的任务凭证。代理只提交拟调用参数，超范围或检查器不确定时由主管复核；使用脱敏正常与攻击样本，记录越权拦截率、正常误拦率、人工处理分钟和最终任务完成率。",
+      "relatedLinks": [],
+      "image": {
+        "src": "/cases/agentcore-trace-evals.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "旧经验并不自动适应新政策",
+      "type": "研究基准／跨服务工作流",
+      "source": "2026-12-01，Rajesh 等",
+      "url": "https://arxiv.org/abs/2612.00604",
+      "summary": "跨部门代理反复处理相似请求，记住过去步骤看似能提高效率，但不同服务团队随时会改变业务政策。Continual Orchestration Bench 将重复请求和政策变化放进同一评测：作者基于 AutomationBench 构建八类企业工作流、128项经过验证的请求，对比无记忆代理、上下文记忆、外部记忆和能检索相关历史成功案例的特权对照。被测普通记忆方法最多缩小无记忆与最大奖励间差距的30%；即使特权对照遇到政策变化，其表现也显著下降。",
+      "design": "输入是跨多个团队服务的业务请求，代理使用工具协调多个步骤并接收结果；不同实验条件决定它能否把过往请求放进上下文、写入外部记忆或直接取得最相关的成功轨迹。评分比较完整工作流获得的奖励，而非只统计一次调用。测试引入政策变化，观察旧经验失效后的恢复过程；论文没有给出企业真实身份权限、人工审批界面或所有超时处理。试点应为规则和记忆增加版本、适用范围与过期提示，规则冲突或缺少当前授权时停止执行，由业务经办人确认后重新开始。",
+      "evidence": "证据等级B：作者发布的基准及受控比较，不是企业现场收益证明。八类工作流包含128项已验证请求；普通记忆方法相对无记忆基线最多缩小到最大奖励差距的30%，不是任务成功率增加30个百分点。能够取到最相关历史成功经验的特权对照缩小超过一半差距，但政策变化后奖励显著下跌，并在测试的后续请求内未回到变化前水平。测试覆盖的模型、任务分布、记忆容量与政策变化方式均会影响结果，未证明长期在线业务表现、部署费用或人工复核成本。编辑推断：可追溯的政策版本和过期失效比无条件复用历史更适合作为验收起点。",
+      "idea": "面向内部采购服务台，只覆盖一种审批流程，在沙箱记录每次请求、适用政策版本和建议步骤；政策更新后将旧经验标为待复核，审批人决定能否复用。用更新前后各20个脱敏案例比较策略变更后的错误动作、恢复所需请求数和人工复核时间。",
+      "relatedLinks": [],
+      "image": {
+        "src": "/cases/entcollabbench.jpg",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "客服流程逐步执行：终点正确仍可能漏掉确认",
+      "type": "厂商研究／公开评测",
+      "source": "2026-12-03，Decagon Labs",
+      "url": "https://decagon.ai/blog/how-we-built-arcus",
+      "relatedLinks": [
+        {
+          "label": "产品公告",
+          "url": "https://decagon.ai/blog/arcus-and-adherence-bench"
+        }
+      ],
+      "summary": "客服代理需要遵循身份确认、授权和操作顺序，而不仅是在对话结尾给出一个看似正确的答复。Decagon 发布 Arcus 模型及 adherence-bench，后者包含五家模拟企业的100项客户任务，覆盖药房、电商、员工支持等场景，并按任务步骤评分。厂商技术报告称自家模型得分75.6%，产品公告将其四舍五入为76%；另以估计中位响应时间1.5秒进行速度比较。业务流程遵循度更贴近实际验收，但这些成绩仍来自厂商设计的模拟评测。",
+      "design": "系统输入是客户多轮对话、企业用自然语言写的代理操作流程和工具结果；模型读取流程，决定下一步询问、调用工具或回复。论文式技术报告称训练采用模拟业务与多轮强化学习，评测使用训练环境之外的五家模拟企业和逐步评分规则。工具提供业务状态，模型不应代替外部系统的真实身份和权限控制。来源没有完整披露真实企业的权限策略、人工升级条件及超时恢复；实际试点应在信息缺失或操作异常时停止写入，交坐席检查身份及批准，再决定是否继续。",
+      "evidence": "证据等级C：厂商发布自家模型和自建基准，属于有利益关系的一手技术说明，并非独立现场对照。基准有100个客户任务、五家模拟企业，技术报告称 Arcus 75.6%，公告近似为76%；公告比较 Sol 的74%和 Opus 的69%，结果受提示、工具封装与运行条件影响。1.5秒是依据 OpenRouter 延迟基准估算的中位数，并非公开客户实测，厂商自有服务低于一秒的说法也不能推广。作者称测试企业未进入训练，但不能排除模拟任务对厂商方法有选择偏好；样本不能证明客户满意度、错误赔付或人工总成本。编辑判断是同时计量漏步骤与真实结案质量。",
+      "idea": "面向电商客服主管，挑选一种退货申请，在隔离工单中按身份确认、订单核对和退款批准三步生成建议；坐席逐步确认，代理不操作支付。用30个脱敏历史案例统计漏确认、错误动作、客户确认解决率和每单复核分钟，并单独测量响应延迟。",
+      "image": {
+        "src": "/cases/customer-service-rag.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "共享客户记忆之前，先给代理独立身份",
+      "type": "厂商产品公告",
+      "source": "2026-12-03 公告、12-04 页面日期，Salesforce",
+      "url": "https://www.salesforce.com/au/news/stories/agent-identity-business-context/",
+      "summary": "Salesforce 宣布 Agent Identity、Scoped Access 与 Agent Memory：前者为代理区分于员工的身份和授权范围，后者把客户数据、业务文档及交互记忆组合为共享业务上下文。以客户续约为例，代理可在权限允许时利用续约日期和此前沟通信息；厂商称上下文组装只提供当前任务相关资料。公告称记忆及上下文组装已可用，代表员工行事的第三方代理身份功能预计12月8日普遍可用，因此不能在12月6日补刊中写成已经全面上线。",
+      "design": "管理员为代理建立独立身份并设置范围，代理代表员工时其权限不超过该员工；资料来自客户数据、文档、元数据和共享记忆，上下文组装按任务及权限挑选相关内容供模型使用。模型形成建议或工具操作，业务系统现有规则仍负责执行约束。厂商描述可通过接口、SDK及MCP连接，但未完整披露误授权、记忆污染或超时的现场恢复方式。实际部署应由数据负责人核对记忆来源、权限及保留期限，异常时停用写入并转交人工核验，不把推荐措施说成产品默认。",
+      "evidence": "证据等级C：产品公告可确认厂商披露的设计与计划日期，其效果主要来自厂商内部基准和客户陈述。Salesforce 声称任务成功增加32%、成本节省增加22%，但公告未披露任务样本、基线、分母或统计方法，不能直接解释为百分比百分点或可复现的企业收益；厂商还称超过100家早期客户使用这些能力，并报告约8万次对话、3.6万月活用户，这不是随机对照。身份与员工权限相交仍无法证明共享记忆正确、撤权及时或防止污染。编辑判断：先限制单一客户续约场景，检验可访问性、审计和人工纠错，再评估共享记忆收益。",
+      "idea": "面向客户成功团队，先在沙箱选择一个续约账户，以只读权限汇总到期日、产品使用和已确认沟通记录；负责人批准后才能写回。用20个脱敏续约案例统计越权读取、陈旧记忆、来源可追溯率及人工核对分钟，并测试撤权后是否仍可访问。",
+      "relatedLinks": [],
+      "image": {
+        "src": "/cases/agentcore-trace-evals.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    }
+  ],
+  "projectIdeas": [
+    {
+      "title": "任务凭证退款查询",
+      "description": "目标用户为财务运营人员；在沙箱中只读查询单一客户订单，代理拟定工具调用，主管复核越权与不确定项。验证越权拦截、正常误拦、任务完成率和人工处理分钟。",
+      "tags": [
+        "权限",
+        "人工复核"
+      ]
+    },
+    {
+      "title": "政策版本变更回归台",
+      "description": "目标用户为采购服务台；比较政策更新前后的脱敏审批请求，为旧经验标注版本和失效状态，由审批人决定是否复用。记录错误动作、恢复请求数和复核分钟。",
+      "tags": [
+        "政策变更",
+        "工作流评估"
+      ]
+    }
+  ],
+  "translations": {
+    "en": {
+      "thesis": "This December 6 issue was backfilled on December 10, 2026, using sources public by the issue date. Enterprise agent risk is not just whether tools can be called: task intent, changing policies, procedural checks and shared memory require separate tests.\n\nThe four sources measure authorization, policy change, procedure order and shared context; none substitutes for another. Our inference is to limit read and action scope, check current policy and required confirmations, and route ambiguous cases to business owners. Simulations and vendor claims still require real-world controls.",
+      "takeaways": [
+        "SemFW binds tool authorization to a task; low attack success on a fixed corpus is not production task acceptance.",
+        "Orchestration memory experiments show policy shifts invalidate past experience; 30% refers to closing a reward gap, not a completion-rate gain.",
+        "Adherence-bench scores support procedures step by step; vendor-built simulations and estimated latency cannot replace independent field trials.",
+        "Salesforce combines agent identity and memory, but internal outcome claims lack baselines and samples, and third-party identity availability was scheduled after this issue."
+      ],
+      "contrarian": "The mainstream claim is that adding memory and policy checks allows much less human review. Source facts limit it: even privileged retrieval fell after a policy change and did not recover within the evaluated requests, SemFW did not test clean-task completion, and the support benchmark and Salesforce outcome claims lack independent field controls. Our contrary judgment is that human review may be more valuable when policy changes frequently or errors are costly. A representative independent randomized trial showing lower total cost including review and rework without more unauthorized or incorrect actions would revise this judgment.",
+      "items": [
+        {
+          "title": "Bind tool calls to the task, not merely to a standing grant",
+          "type": "Security research / preprint",
+          "source": "2026-12-02, Amure and Sanni",
+          "summary": "A malicious tool result can steer an agent into misusing a tool it is otherwise permitted to call. SemFW introduces task-bound signed passports, checks each MCP call against allowed tools and resources, then asks an inspector model whether an in-scope action serves the task. Flagged high-risk calls require authenticated human approval. On the authors’ fixed test corpus, scope and resource escalations were blocked and in-scope attack success fell to at most 4.2%. These results concern call boundaries, not end-to-end safety in production.",
+          "design": "A trusted issuer signs a passport for each user task, including permitted tools and resources. A proxy checks each proposed MCP call against that scope; a local inspector assesses task relevance and routes flagged high-risk actions to an authenticated human. Tracking the origin of destination arguments reduces false alarms in a separate multi-step experiment. The paper does not establish every production identity mapping or timeout and recovery policy. A real integration should reject missing credentials and return uncertain or failed checks to a human queue rather than let an agent enlarge its own permissions.",
+          "evidence": "Grade B: an author preprint and controlled tests, not an independent deployment. All tested scope/resource escalations were blocked; in-scope misuse success fell from 100% to at most 4.2%, with 85.3–88.2% of benign calls passing. In multi-step AgentDojo sessions, destination-provenance tracking reduced the Gemma inspector’s false alarms from 32.4% to 6.9%; these are different experiments. Formal verification depends on modeled assumptions and does not prove policy correctness. The authors say clean-task completion with passports remains untested. Our inference is to evaluate intent and permissions separately from business completion.",
+          "idea": "For finance operations, test a refund inquiry in isolation with a signed read-only, single-customer passport. An agent proposes call parameters, while a supervisor reviews out-of-scope or uncertain requests. Measure blocked escalation, benign false blocks, review minutes and final task completion using de-identified benign and attack cases.",
+          "relatedLinks": [],
+          "image": {
+            "alt": "Related archive illustration",
+            "caption": "Related illustration from the archive, not an original image from this source."
+          }
+        },
+        {
+          "title": "Old experience does not automatically adapt to new policy",
+          "type": "Research benchmark / cross-service workflows",
+          "source": "2026-12-01, Rajesh and colleagues",
+          "summary": "Enterprise agents repeat similar requests across team-owned services, but service policies can change. Continual Orchestration Bench combines repeated tasks with policy shifts: it builds on AutomationBench with eight workflow families and 128 validated requests, comparing a memoryless agent, contextual and external memory, and a privileged control given relevant prior successes. The tested ordinary memory methods closed at most 30% of the gap between the memoryless baseline and maximum reward. Even the privileged control’s reward fell sharply after a policy change.",
+          "design": "The input is a request requiring steps across services. The agent invokes tools and sees their results; the experiment determines whether it can access past requests in context, external memory or a particularly relevant prior success. Reward measures whole-workflow performance rather than one tool call. The benchmark changes policy and observes recovery, but does not specify every enterprise identity boundary, human approval interface or production timeout. A pilot should version rules and memories, mark their scope and expiry, and stop on conflicting rules or missing authority for human review.",
+          "evidence": "Grade B: a benchmark and controlled author comparison, not proof of enterprise savings. Across eight workflow families and 128 validated requests, ordinary memory methods closed at most 30% of the baseline-to-maximum reward gap; this is not a 30-point gain in task completion. The privileged control closed more than half the gap, yet its post-change reward did not regain its previous level within the evaluated requests. Task distribution, models, memory capacity and change design limit extrapolation; production costs and review burden are unmeasured. Our inference is to version and invalidate policies before automatically reusing experience.",
+          "idea": "For an internal procurement desk, implement one approval workflow in a sandbox and retain the policy version and proposed steps with each request. After a policy change, a human decides whether old experience can be reused. Compare wrong actions, requests needed to recover and review time across 20 de-identified cases before and after the change.",
+          "relatedLinks": [],
+          "image": {
+            "alt": "Related archive illustration",
+            "caption": "Related illustration from the archive, not an original image from this source."
+          }
+        },
+        {
+          "title": "A correct final answer can still omit a required support step",
+          "type": "Vendor research / public evaluation",
+          "source": "2026-12-03, Decagon Labs",
+          "summary": "A support agent must respect identity checks, authorization and action order, not just deliver a plausible final reply. Decagon introduced its Arcus model alongside adherence-bench: 100 customer tasks across five synthetic companies, including pharmacy, e-commerce and employee support, graded step by step. Its technical report gives Arcus 75.6%; the launch announcement rounds this to 76% and reports an estimated 1.5-second median response time. Procedural adherence is relevant to acceptance, but these results come from a vendor-designed simulation.",
+          "design": "Inputs include customer conversations, natural-language agent operating procedures and tool results. The model reads the procedures and chooses an inquiry, tool call or response. The vendor says training used simulated businesses and multi-turn reinforcement learning; the held-out test has five synthetic businesses and step-specific rubrics. External systems, not the language model alone, must enforce identity and permissions. Real-enterprise authorization, escalation thresholds and timeout recovery are not fully disclosed. A pilot should stop writes on missing information or failure and return to a human support agent.",
+          "evidence": "Grade C: a vendor’s own model and benchmark, not an independent field comparison. The benchmark comprises 100 tasks and five synthetic companies; Arcus scores 75.6% in the technical report, rounded to 76% in the launch post, versus its reported 74% for Sol and 69% for Opus. Results depend on prompts, tools and run conditions. The 1.5-second median is estimated from OpenRouter latency data, not a customer production measurement. The vendor says evaluation companies were held out, but selection bias, customer satisfaction, losses and human costs remain unresolved. Our judgment is to measure missed steps and real resolution separately.",
+          "idea": "For an e-commerce support manager, test one return request in a sandbox with identity verification, order verification and refund approval as explicit steps. A human checks every step and the agent never moves funds. On 30 de-identified historical cases measure missing checks, wrong actions, customer-confirmed resolution, review minutes and response latency.",
+          "relatedLinks": [
+            {
+              "label": "Product announcement",
+              "url": "https://decagon.ai/blog/arcus-and-adherence-bench"
+            }
+          ],
+          "image": {
+            "alt": "Related archive illustration",
+            "caption": "Related illustration from the archive, not an original image from this source."
+          }
+        },
+        {
+          "title": "Give the agent a distinct identity before sharing customer memory",
+          "type": "Vendor product announcement",
+          "source": "Announced 2026-12-03; page dated 2026-12-04, Salesforce",
+          "summary": "Salesforce announced Agent Identity, Scoped Access and Agent Memory. Identity separates an agent from the employee it represents; shared memory assembles customer data, business documents and interaction history. For a renewal, an authorized agent might use the renewal date and earlier customer communication. Salesforce says context assembly selects task-relevant information. Memory and context assembly were announced as generally available, while third-party agent identity acting for an employee was scheduled for December 8; it must not be described as generally available on December 6.",
+          "design": "Administrators give an agent a distinct identity and a scoped grant that cannot exceed the represented employee’s permissions. Customer data, documents, metadata and shared memories feed a context assembly layer that selects material for the task and identity. The model proposes an answer or tool action while existing business-system controls govern execution. APIs, SDKs and MCP are described, but production recovery from misconfiguration, poisoned memories or timeouts is not fully specified. A pilot should have an owner verify provenance, access and retention, pause writes on exceptions and route uncertainty to human review.",
+          "evidence": "Grade C: a vendor announcement establishes disclosed design and availability plans, while effectiveness claims come from internal tests and customer statements. Salesforce claims a 32% increase in task success and a 22% increase in cost savings but does not disclose sample size, baseline, denominators or methodology, so neither figure establishes reproducible enterprise benefit. It also cites over 100 early customers and about 80,000 conversations across 36,000 monthly active users; these are not randomized controls. Permission intersection does not establish correct or unpoisoned memory or timely revocation. Our judgment is to test one renewal workflow and audit corrections before scaling.",
+          "idea": "For a customer-success team, use read-only access in a sandbox to summarize one renewal account’s expiry, usage and confirmed communications; an owner approves any writeback. Across 20 de-identified renewals measure unauthorized reads, stale memories, traceable sources and human review minutes, including an access-revocation test.",
+          "relatedLinks": [],
+          "image": {
+            "alt": "Related archive illustration",
+            "caption": "Related illustration from the archive, not an original image from this source."
+          }
+        }
+      ],
+      "projectIdeas": [
+        {
+          "title": "Task-passport refund inquiries",
+          "description": "For finance operations, allow read-only queries on one customer order in a sandbox. An agent proposes calls and a supervisor reviews out-of-scope or uncertain requests. Measure blocked escalation, benign false blocks, completion and human minutes.",
+          "tags": [
+            "Authorization",
+            "Human review"
+          ]
+        },
+        {
+          "title": "Policy-change regression harness",
+          "description": "For a procurement service desk, compare de-identified approval requests before and after a policy update; label old experience with its version and expiry, and have an approver decide reuse. Record wrong actions, requests to recover and review minutes.",
+          "tags": [
+            "Policy changes",
+            "Workflow evaluation"
+          ]
+        }
+      ]
+    }
+  },
+  "contentHash": "085437034d716ad4"
+}

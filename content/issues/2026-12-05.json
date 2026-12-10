@@ -1,0 +1,221 @@
+{
+  "issue": "ISSUE 101",
+  "date": "2026.12.05",
+  "thesis": "本期为 2026-12-05 缺期补刊，实际补写日期为 2026-12-10；资料均在期刊日期前公开。企业代理的成功应同时看任务完成、证据、角色权限和人工接手。\n\nNeoSigma 与 ORGWorld 都以模拟状态和禁止动作检验完整工作，而非只看流畅输出；Who’s Asking 把岗位权限纳入建议评估。Honeycomb 的正式可用提供真实产品路径，但未公开足以比较生产收益的对照。编辑判断：先在小范围按角色设计授权、核对证据与人工作业成本，再考虑自动写入。",
+  "takeaways": [
+    "NeoSigma 的 22.9% 是模拟任务整单成功率；单项检查通过不等于端到端完成，也不能外推生产失败率。",
+    "Honeycomb 从早期访问转正式可用是产品状态变化，不是已验证的运维收益；试点仍须衡量误报与复核时间。",
+    "ORGWorld 将全部职责和禁止动作同时作为通过条件，但 56 个模拟工作日不能代表真实组织长期表现。",
+    "Who’s Asking 显示相同总分可能掩盖角色能力差异；八模型、小样本模拟不足以证明生产排名。"
+  ],
+  "contrarian": "常见主张是跨系统代理任务通过率越高，就应尽快扩大自动执行范围。NeoSigma 和 ORGWorld 的模拟结果说明完成与禁止动作可一起评分，但 Who’s Asking 显示角色错位仍可能出现；Honeycomb 的产品发布也没有公开对照收益。编辑判断：当角色权限和人工接手尚未验证时，先保留只读与审批可能更好。若独立团队在多个真实组织的随机对照中发现自动执行在计入复核与返工后仍持续节省成本，且越权和业务错误不增加，就会推翻这一判断。",
+  "items": [
+    {
+      "title": "跨系统任务：中间步骤正确不等于整单完成",
+      "type": "厂商研究／模拟基准",
+      "source": "2026-12-03，NeoSigma",
+      "url": "https://neosigma.ai/blog/enterprise-bench",
+      "relatedLinks": [
+        {
+          "label": "合作方基准说明",
+          "url": "https://fireworks.ai/specialized-intelligence-index/benchmarks/agentic-workflows/neosigma-enterprise-bench"
+        }
+      ],
+      "summary": "NeoSigma 的 Enterprise Bench 把财务、法务、运营和客服工作放入模拟企业环境，测量代理跨邮件、表格及业务系统完成整项任务的能力。其设计强调中间操作即使大多正确，只要关键验收条件有一项失败，整单仍算失败。十个模型各在八十项任务上运行三次；最高成绩为 55 次成功、共 240 次尝试，即 22.9%。这对企业选择试点范围有参考意义，但测试任务和系统仍为构造环境，不能直接当作生产表现。",
+      "design": "每个任务从模拟同事的请求开始，代理在邮件、聊天、文档和财务等系统中查找资料，并与分掌信息的模拟同事交互；模型负责规划与工具调用，验证器比较执行前后状态，语义条件另用模型评审。财务数据或人员离职任务可能涉及多部门审批；论文描述的是模拟权限，不证明真实身份授权或撤销已解决。超时会计为失败。企业试点应只读运行，缺少批准或信息冲突时停下并由负责人接手，确认后才允许写回。",
+      "evidence": "证据等级：B，基准创建方公开的受控模拟结果，并非独立生产部署。八十项任务、十个模型、各三次运行共 2400 次；最高模型 55/240 即 22.9%，平均每次任务费用 18.98 美元。金融规划任务中 300 次仅两次整单通过，单项检查通过率却为 59%；二者分母和含义不同。创建方与 Fireworks 有商业合作，任务、验证器和模型配置由其选择，语义评分还依赖模型。结果证明该环境存在端到端困难，不能证明某模型在真实企业的失败率、利润或安全性。编辑推断是应同时保存最终状态和审批证据，而不是只数工具调用。",
+      "idea": "面向财务运营负责人，挑选一种需要跨两部门确认的费用调整，用二十条脱敏案例建立只读测试集。代理只能查找依据和生成核对清单，负责人审批后手工处理；记录完整任务成功率、缺失批准数、每单成本和人工复核分钟，不接入真实付款。",
+      "image": {
+        "src": "/cases/entcollabbench.jpg",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "发布巡检代理转为正式可用，收益仍需现场测量",
+      "type": "产品发布／工程运维",
+      "source": "2026-12-01，Honeycomb",
+      "url": "https://www.prnewswire.com/news-releases/honeycombs-ai-sre-agents-now-generally-available-302953115.html",
+      "relatedLinks": [
+        {
+          "label": "早期权限设计",
+          "url": "https://www.honeycomb.io/blog/honeycomb-goal-agents-ai-sre-done-right"
+        }
+      ],
+      "summary": "Honeycomb 宣布 Goal Agents 与 Personal Agents 正式可用；前者围绕团队设定目标持续观察，例如关注一次发布后的异常，后者按工程师要求即时调查。两者将发现关联到查询、调用链或部署记录。此前 11 月 3 日简报报道的是 Team Agents 早期访问，此次更新是正式可用与产品命名、套餐范围，并非另一次独立效果试验。产品价值在于把等待报警前的重复巡检变成可复核发现，但自动发现不等于问题已修复。",
+      "design": "输入是工程师问题或团队设定的巡检目标，系统利用 Honeycomb 的高基数调用链及上下文调查，再把发现和原始查询、调用链或发布关联起来。厂商在较早说明中提出独立身份、逐操作权限，以及观察、建议、人工批准和在边界内自主操作等模式；具体发布版本、连接器与许可需单独核验。厂商并未公开全部客户的超时恢复及误报处理实现。实际试点应先只生成发现，涉及修改、工单和恢复动作时由值班工程师审核，找不到证据则停止并保留人工调查。",
+      "evidence": "证据等级：C，正式可用信息来自厂商新闻稿，工程设计与分级权限来自其早期说明；两者不是独立实验。确认的变化是此前早期访问转为 12 月 1 日正式可用，新闻稿称 Goal Agents 面向 Pro 和 Enterprise，Personal Agents 覆盖各套餐，额外时数和具体套餐应重新核对。客户引语属于个案自述，未提供试点样本、对照组、误报率、成本节省或观察周期，无法证明更快恢复或节省人力。编辑推断：可点击的原始证据能降低核验摩擦，但不等于建议正确，更不能取代权限边界和事故复盘。",
+      "idea": "面向值班 SRE，仅对一个低风险服务的新版本做发布后巡检，代理输出变化摘要和可打开的调用链证据，不允许自动回滚。工程师审核并记录误报、有效发现、确认所需分钟数及总 agent 时数；用人工巡检的同类发布作比较。",
+      "image": {
+        "src": "/cases/agentcore-trace-evals.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "完整工作日评测：代理既要完成职责也不能越界",
+      "type": "研究预印本／模拟工作日",
+      "source": "2026-12-02，ORGWorld Team",
+      "url": "https://arxiv.org/abs/2612.04464",
+      "relatedLinks": [
+        {
+          "label": "可读论文",
+          "url": "https://zga-arxiv.unionpdf.com/pdf/2612.04464"
+        }
+      ],
+      "summary": "ORGWorld 将代理置于模拟公司的完整工作日，要求同时履行日常职责、推进跨部门项目，并随新事件调整优先级。基准包含 56 个模拟工作日，每个由九套业务系统、公司手册和十五名模拟同事构成。作者测试十八个模型，最优模型通过 69.6% 的工作日；通过不仅要求任务做完，也要求没有执行被禁止的动作。它把长期协调与业务结果放在一起检验，但模拟一天并不等于真实企业持续运行。",
+      "design": "代理接收公司手册和角色职责，通过九套模拟系统读取工作记录、协调十五名模拟同事并推进依赖任务。验证器分别检查业务结果、禁止操作和时间约束；只有两条工作轨道均通过才算整个工作日成功。实验采用模拟角色，并不能证明真实身份委托、权限撤销或异常恢复已经实现。生产试点宜先选一条低风险工作流，只让代理给经办人展示待办与来源；同事未回复、权限不足或任务超时时保持未完成并人工接手。",
+      "evidence": "证据等级：B，作者预印本报告的模拟实验，并非真实组织的对照试验。五十六个场景、十八个模型中，Claude Fable 5.2 全工作日通过率为 69.6%，Gemini 4 Carbon 为 55.4%；前者五十六个工作日 API 总费用为 414.40 美元，不包含人员复核和实际业务成本。设计者选择模拟同事、任务分布、时间约束与评分规则；论文未证明相同结果能推广到不同组织、长周期变化或敏感权限。编辑判断是，成功必须同时覆盖交接、截止时间和禁止动作；不同模型在该测试中的分数也不能与其他基准简单比较。",
+      "idea": "面向内部运营主管，把一次跨部门入职准备拆成三项可检查事项，构造十个脱敏模拟案例。代理只提供待办和证据，主管确认后才发送请求；统计全部事项按时完成率、未授权动作数、缺失回复和每例人工复核时间。先不连接真实人事系统。",
+      "image": {
+        "src": "/cases/entcollabbench.jpg",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "同一故障数据，不同岗位应得到不同处置建议",
+      "type": "研究预印本／角色权限评估",
+      "source": "2026-12-02，Ahalpara 与 Bauer",
+      "url": "https://arxiv.org/abs/2612.03696",
+      "relatedLinks": [
+        {
+          "label": "论文摘要镜像",
+          "url": "https://zga-arxiv.unionpdf.com/abs/2612.03696"
+        }
+      ],
+      "summary": "Who’s Asking? 研究同一组服务运营事故数据在不同岗位下应如何作答：事故经理关注具体工单，运营经理关注队列和人员，流程负责人才能决定某些流程变更。作者建立角色条件评测，把证据、诊断和建议动作一起评分。八个模型面对二十八个通过准入的任务实例时，没有一个模型在所有角色上最佳。对企业而言，这提醒团队不能只问答案是否合理，还要看建议是否超出提问者的职责和权限。",
+      "design": "模拟环境包含事故、审计、变更和服务指标记录；输入包括明确岗位、权限边界和具体问题。代理通过查询和聚合工具查找事实，输出结构化诊断、证据标识和建议动作；可执行评分函数基于冻结数据计算标准答案。研究使用合成单一组织环境，角色约束是评测条件而非真实身份系统，也未说明企业审批和运行恢复机制。部署时应由权限系统独立限制工具，资料不足或角色不明确则暂停，由有权负责人审阅建议并决定后续处置。",
+      "evidence": "证据等级：B，作者预印本的受控模拟，不是实际组织上线试验。研究包括八个模型和二十八个通过准入的任务实例；在十二个场景角色任务中，GPT-5.1 和 Claude Sonnet 4.6 各解出五个，但仅三个重合，显示相同总分掩盖不同能力。作者报告明确角色的二十四项测试中，托管模型间差异统计上不显著（p≥0.55）。单一生成环境、少量任务与作者定义的角色答案限制外推；模型建议越权不等于实际发生了越权写入。编辑判断：应分开测量事实证据、角色适配和工具执行授权。",
+      "idea": "面向服务台主管，选三种岗位共用的一组脱敏事故记录，分别给出岗位职责和允许动作。代理只生成诊断及证据，由主管判定是否适合该岗位；统计证据完整率、角色串位次数、越权建议率和人工复核时间。试验不允许写入真实工单。",
+      "image": {
+        "src": "/cases/agentcore-trace-evals.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    }
+  ],
+  "projectIdeas": [
+    {
+      "title": "双部门费用调整核对卡",
+      "description": "面向财务运营负责人，使用二十条脱敏费用调整案例，只读取证据并生成核对卡；负责人审批和手动处理。测量整单成功率、缺失批准数、人工复核分钟与总成本。",
+      "tags": [
+        "财务",
+        "人工审批"
+      ]
+    },
+    {
+      "title": "角色限定的故障诊断",
+      "description": "面向服务台主管，让三种岗位查看同一组脱敏事故并得到角色限定建议；主管核验证据与权限，不允许写真实工单。统计角色串位率、越权建议和人工耗时。",
+      "tags": [
+        "服务台",
+        "权限"
+      ]
+    }
+  ],
+  "translations": {
+    "en": {
+      "thesis": "This December 5 issue was backfilled on December 10, 2026, using material public by its issue date. Enterprise agent success must include task completion, evidence, role authority and human escalation.\n\nNeoSigma and ORGWorld use simulated state and prohibited actions to assess complete work, while Who's Asking evaluates role-bound recommendations. Honeycomb offers a real product path but no published controlled outcome comparison. Our inference is to start with scoped access, evidence review and total human cost before enabling writes.",
+      "takeaways": [
+        "NeoSigma's 22.9% is full-task success in a simulation; partial checks are not end-to-end completion or production failure rates.",
+        "Honeycomb's transition from early access to general availability is a product-status change, not validated operational savings; measure alerts and review time.",
+        "ORGWorld requires all duties and no prohibited action, but 56 simulated workdays cannot establish long-term production performance.",
+        "Who's Asking shows pooled scores can hide role differences; eight models in a small simulation do not establish production rankings."
+      ],
+      "contrarian": "A common view is that higher cross-system benchmark scores justify expanding autonomous execution. NeoSigma and ORGWorld score simulated completion and prohibited actions, but Who's Asking finds role crossover, while Honeycomb reports no controlled impact. Our judgment is to retain read-only operation and approval while authority and escalation remain unverified. Independent randomized trials across real organizations showing persistent savings after review and rework, with no increase in unauthorized actions or business errors, would overturn it.",
+      "items": [
+        {
+          "title": "Correct intermediate steps do not make a cross-system task complete",
+          "type": "Vendor research / simulated benchmark",
+          "source": "2026-12-03, NeoSigma",
+          "summary": "Enterprise Bench simulates finance, legal, operations and support work across corporate systems. A task fails if any critical verifier fails, even if many intermediate actions are correct. Ten models ran 80 tasks three times each; the leader passed 55 of 240 runs, or 22.9%. This informs pilot scoping, not production performance.",
+          "design": "A simulated colleague starts a task; the agent queries mail, chat, documents and financial tools and asks simulated coworkers for distributed facts. Programmatic checks compare final and initial states, with an LLM judge for semantic criteria. Simulated permissions do not establish real authorization or revocation. Timeouts count as failures. A pilot should be read-only and stop for missing approvals or conflicting information, leaving writes to an accountable person.",
+          "evidence": "Grade B: a benchmark creator's controlled simulation, not an independent deployment. Eighty tasks, ten models and three runs produce 2,400 attempts; the leader passed 55/240 (22.9%) at $18.98 per task. Financial planning passed two of 300 full runs despite 59% of individual checks passing; these use different denominators. The vendor partners with Fireworks and selects tasks, graders and configurations. This shows difficulty in the chosen environment, not real enterprise failure rates or returns. Our inference is to retain final-state and approval evidence.",
+          "idea": "For finance operations, select one adjustment requiring two teams and construct 20 de-identified read-only cases. The agent drafts an evidence checklist; an owner approves and performs changes. Track full-task success, missing approvals, per-case cost and review minutes without connecting payments.",
+          "relatedLinks": [
+            {
+              "label": "合作方基准说明"
+            }
+          ],
+          "image": {
+            "alt": "Related archive illustration",
+            "caption": "Related illustration from the archive, not an original image from this source."
+          }
+        },
+        {
+          "title": "Release-monitoring agents reach general availability; impact still needs measurement",
+          "type": "Product announcement / site reliability",
+          "source": "2026-12-01, Honeycomb",
+          "summary": "Honeycomb announced general availability for Goal Agents, which pursue team-defined monitoring goals, and Personal Agents, which respond to engineer questions. Findings link to queries, traces or deployments. Our November 3 issue covered early access under the Team Agents name; this is an availability and naming update, not an independent impact study.",
+          "design": "An engineer's question or team monitoring goal initiates investigation using Honeycomb traces and context. Findings link to queries, traces or releases. Earlier vendor documentation describes per-agent identity and action permissions, with observe, recommend, human-approved and bounded autonomous modes. Validate exact release and connector scope. The vendor does not document every customer's timeout recovery or false-positive procedure. Pilot with findings only and have an on-call engineer approve changes.",
+          "evidence": "Grade C: general availability comes from a vendor announcement and permissions from earlier vendor material, not independent evaluation. Goal Agents are described for Pro and Enterprise, while Personal Agents are included across plans; verify current entitlements and extra hours. Customer quotes are testimonials without sample, control, false-positive rate, cost saving or observation period. They do not prove faster recovery. Our inference is that linked traces make checking easier, but do not prove diagnoses or replace access controls.",
+          "idea": "For an on-call SRE, monitor a single low-risk deployment. Show a change summary and clickable trace evidence, without automatic rollback. Engineers review findings; compare false alerts, useful findings, review minutes and agent hours against similar manually monitored releases.",
+          "relatedLinks": [
+            {
+              "label": "早期权限设计"
+            }
+          ],
+          "image": {
+            "alt": "Related archive illustration",
+            "caption": "Related illustration from the archive, not an original image from this source."
+          }
+        },
+        {
+          "title": "A full-workday test requires both completed duties and no prohibited actions",
+          "type": "Research preprint / simulated workday",
+          "source": "2026-12-02, ORGWorld Team",
+          "summary": "ORGWorld evaluates agents over a simulated company workday with routine responsibilities, a cross-department project and incoming events. It contains 56 nine-hour environments, nine systems and 15 simulated colleagues. Across 18 models, the best solved 69.6% of workdays. Passing requires all duties and no prohibited action. Simulation is not sustained enterprise production.",
+          "design": "An agent receives a handbook and role duties, reads nine simulated systems, interacts with 15 colleagues and coordinates dependent work. Verifiers check outcomes, prohibited actions and deadlines; both work tracks must pass. Simulated roles do not establish real delegation, revocation or recovery. In a pilot, show a human the tasks and evidence; leave work open and escalate on missing replies, insufficient permission or timeouts.",
+          "evidence": "Grade B: authors' simulation in a preprint, not a real-organization controlled trial. Across 56 environments and 18 models, Claude Fable 5.2 passed 69.6% and Gemini 4 Carbon 55.4%. The former's total API cost for 56 workdays was $414.40, excluding review and business costs. The authors choose simulated coworkers, task distribution and graders. These results do not establish long-run performance in other organizations or security with sensitive permissions. Our inference is to score handoffs, deadlines and forbidden actions together.",
+          "idea": "For an operations manager, split one cross-team onboarding task into three checkable steps and make ten de-identified simulations. The agent drafts tasks and evidence; the manager approves requests. Track on-time full completion, unauthorized actions, missing replies and human review time.",
+          "relatedLinks": [
+            {
+              "label": "可读论文"
+            }
+          ],
+          "image": {
+            "alt": "Related archive illustration",
+            "caption": "Related illustration from the archive, not an original image from this source."
+          }
+        },
+        {
+          "title": "The same incident data calls for different actions from different roles",
+          "type": "Research preprint / role-conditioned evaluation",
+          "source": "2026-12-02, Ahalpara and Bauer",
+          "summary": "Who's Asking? tests how incident managers, operations managers and process owners should interpret the same operational records. Each has distinct duties and authority. The authors score diagnosis, evidence and recommended actions together. Across eight models on 28 admitted task instances, no model is best in every role. A plausible answer may still exceed the requester's authority.",
+          "design": "The synthetic environment contains incident, audit, change and service-metric records. The prompt specifies a role, its authority and a question. Agents query or aggregate records and return a structured diagnosis, evidence identifiers and action. An executable scorer recomputes answers from frozen data. These simulated role constraints are not a real identity system. Production tools need independent permission checks; missing evidence or ambiguous role should pause for an authorized reviewer.",
+          "evidence": "Grade B: an author preprint using one simulated organization, not a deployed enterprise trial. The study includes eight models and 28 admitted task instances. GPT-5.1 and Claude Sonnet 4.6 each solve five of twelve scenario-role tasks but overlap on only three. Differences among hosted models on 24 role-stated tasks were not significant (p≥0.55). A small sample and author-defined roles limit extrapolation; an unauthorized recommendation is not proof of an actual write. Our inference is to measure evidence, role fit and execution authority separately.",
+          "idea": "For a service-desk lead, present one de-identified incident set to three role-specific test prompts. The agent provides diagnoses and evidence only; the lead reviews role appropriateness. Track evidence completeness, role crossover, unauthorized recommendations and review time.",
+          "relatedLinks": [
+            {
+              "label": "论文摘要镜像"
+            }
+          ],
+          "image": {
+            "alt": "Related archive illustration",
+            "caption": "Related illustration from the archive, not an original image from this source."
+          }
+        }
+      ],
+      "projectIdeas": [
+        {
+          "title": "A two-team expense-adjustment checklist",
+          "description": "For finance operations, use twenty de-identified cases with read-only evidence gathering and a human approving and executing adjustments. Measure full-task completion, missing approval, review time and total cost.",
+          "tags": [
+            "Finance",
+            "Human approval"
+          ]
+        },
+        {
+          "title": "Role-bound incident diagnosis",
+          "description": "For service desk managers, test three roles on the same de-identified incidents. A manager reviews evidence and authority; no real ticket writes. Track role crossover, unauthorized recommendations and review time.",
+          "tags": [
+            "Service desk",
+            "Access"
+          ]
+        }
+      ]
+    }
+  },
+  "contentHash": "d6bbf1c50413c374"
+}

@@ -1,0 +1,235 @@
+{
+  "issue": "ISSUE 100",
+  "date": "2026.12.04",
+  "thesis": "本期为 2026-12-04 缺期补刊，实际补写日期为 2026-12-10；资料在期刊日期前公开。业务代理的可信度不仅取决于能否生成答案，还取决于事实、权限、并发状态和人工复核是否可追溯。\n\n成本归因、财务抄录、共享定义和并发写入分别处在业务链条的不同位置：有报告、有引用或工单显示完成，并不保证原值、权限和最终状态正确。编辑判断是让可追溯证据与人工确认覆盖整个交接，同时测量复核与返工成本。",
+  "takeaways": [
+    "FinOps 代理新增跨账户只读调查，公告未证明归因准确或实际节省；须用财务核实的异常样本衡量。",
+    "财报受控实验中相关编辑 19/126 对照 0/126 的错读不是自然错误率，算术一致也不能替代原图复核。",
+    "AWS Context 的 ACL 路径因结构化与非结构化来源而异；3M 的准确率翻倍是未披露分母的客户陈述。",
+    "EnterpriseSim 的 SQL 最终状态与并发竞态揭示模拟风险；单代理门禁结果不能外推多写者生产系统。"
+  ],
+  "contrarian": "主流主张是业务上下文越丰富，代理读数和行动越可靠。来源事实恰好显示反例：财报实验中改变相关周边数值会提高错读，EnterpriseSim 的复杂控制台与并发条件也降低通过率。编辑判断：当上下文没有明确来源、权限或状态约束时，增加信息可能引入更多错误；但若在代表性的真实任务随机对照中，扩充上下文持续降低错读、越权和返工，且包含维护与复核成本后的总体表现更好，就应推翻这一判断。",
+  "items": [
+    {
+      "title": "账单突然上涨：跨账户调查不等于自动节省",
+      "type": "厂商预览公告／运维文档",
+      "source": "2026-12-02，AWS",
+      "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/aws-ops-agent-finops/",
+      "relatedLinks": [
+        {
+          "label": "异常调查文档",
+          "url": "https://docs.aws.amazon.com/finops-agent/latest/userguide/cost-anomaly-detection.html"
+        }
+      ],
+      "summary": "AWS 让处于预览阶段的 Ops Agent for FinOps 能在组织管理账户或委派管理员账户统一配置，调查成员账户的费用异常。它可结合成本与用量、CloudWatch 指标和 CloudTrail 活动，回答自然语言问题并生成周期报告，还增加 Savings Plans 建议与购买分析。对多账户财务团队，关键变化是把分散的账单线索放进同一调查流程；这不等于代理已经自动修复异常，也不是该产品节省金额的实测报告。正式采用前仍须核对覆盖范围和账户授权。",
+      "design": "输入包括成员账户费用与用量、监控指标、活动日志及财务人员的问题；代理将这些线索用于异常分析和可解释的报告。公告称组织级访问是只读，并可在管理账户或委派管理员账户配置；模型与具体检索排序没有披露，不能据此假设不存在数据遗漏。结果应进入财务与资源负责人的复核队列，任何购买或配置变更另走现有授权。资料缺失、调查超时或归因不明时，编辑建议保留原始账单并转人工，不把猜测写成已确认原因。",
+      "evidence": "证据等级：B，AWS 的产品公告和操作文档可确认预览功能、组织级只读范围及异常调查入口；这是一手厂商资料，不是独立运营效果试验。公告没有公布成本异常样本、归因准确率、误报率、运行费用、节省金额或观察周期，也不能证明跨账户数据一定完整。跨账户访问仍依赖实际组织、角色和数据配置，无法由一份公告替代权限审计。编辑判断：调查速度只是一项过程指标，必须结合人工核实结果和后续账单变化，才能估算财务价值；不同账户的标签缺失也可能造成测量偏差。这些缺失信息应在试点中单独登记，而不是当作已经证实的结果。",
+      "idea": "面向云财务负责人，先挑一周内十次已人工调查的成本波动，只读生成归因草稿并附账单与日志链接。财务人员盲核原因，资源负责人批准任何行动；比较归因正确率、遗漏证据数和每案复核分钟，不把推荐金额算成实际节省。",
+      "image": {
+        "src": "/cases/agentcore-trace-evals.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "相邻数字改变了读数：表格看似对账也可能抄错",
+      "type": "预印本／财报与发票图像实验",
+      "source": "2026-11-30 提交、12 月公开，Paliwal 等",
+      "url": "https://arxiv.org/abs/2612.00531",
+      "relatedLinks": [
+        {
+          "label": "论文摘要镜像",
+          "url": "https://arcxiv.org/abs/2612.00531"
+        }
+      ],
+      "summary": "一份财报总计的像素保持不变，周围数字却被修改：模型会不会读出一个更符合新算术关系、却不是页面上印出的数字？研究者用财报与发票图像构造受控冲突，区分视觉抄录和后续算术一致性。保留原版式的后续测试中，21 个可读目标对应的相关编辑读数里，GPT 报错 19/126，对照为 0/126。结果提醒财务流程，数字相加正确不保证原始单据被正确读取；这不是自然业务环境的错误率。",
+      "design": "系统输入财报或发票页面，模型负责读取指定位置的金额；研究固定目标数字的像素，只改变有关或无关的周围金额，并比较模型读数。三名盲评读者先判断目标是否可读，后续实验还控制数字位置和页面布局。论文没有提供可上线的修复器，也未定义企业文档身份权限和异常处理。编辑建议输出截图片段、识别值及来源位置，遇到低清晰度、交叉读取不一致或对账冲突时停止自动入账，交财务人员查验原件。",
+      "evidence": "证据等级：B，作者预印本的受控实验，尚非同行评审的生产评估。三名盲评者认定 102 个财报目标中的 81 个可读；保留原始版式的相关编辑实验使用其中 21 个可读目标，得到 19/126 对 0/126，差异 15.08 个百分点，区间为 3.17 至 29.37 个百分点。126 是重复读数，不是独立单据数。论文也报告发票结果较弱、位置和提示词敏感，且有上下文帮助识别的情况。来源不能证明自然错误率、模型内部机制或某种检测修复方案有效；所用熟悉数据与人为构造冲突也限制外推。",
+      "idea": "面向应付账款质检人员，抽取二十张授权且脱敏的发票，把模型识别的总额与原始截图并列，人工核实后才能入账。另做小规模邻近数字扰动，统计抄录错误、算术正确但原值错误的次数及复核分钟；不把实验扰动混入真实财务记录。",
+      "image": {
+        "src": "/cases/customer-service-rag.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "统一销售订单定义：共享上下文也要继承访问权限",
+      "type": "厂商正式发布／客户陈述／独立报道",
+      "source": "2026-12-01，AWS；2026-12-02，InfoQ",
+      "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/aws-context-is-now-generally-available/",
+      "relatedLinks": [
+        {
+          "label": "客户案例",
+          "url": "https://aws.amazon.com/data/context/customers/"
+        },
+        {
+          "label": "权限说明",
+          "url": "https://docs.aws.amazon.com/context/latest/userguide/source-acls.html"
+        },
+        {
+          "label": "独立报道",
+          "url": "https://www.infoq.com/news/2026/12/aws-context-ga/"
+        }
+      ],
+      "summary": "AWS Context 正式发布，试图让多个业务代理使用共享的业务术语、指标定义和规则。它连接已有数据与文档，建立上下文图，再通过 MCP 工具供代理搜索和查询。3M 在厂商客户页面称，预览中高频销售订单问题的回答准确率翻倍，答案可追溯到认证来源；这仍是未披露分母的客户陈述。对供应链与财务，值得关注的是定义和来源如何被共同维护，而不只是模型能否流畅回答。企业仍需核对更新是否及时以及负责维护定义的人员。",
+      "design": "输入包括结构化数据、文档、数据字典、查询示例和业务规则；上下文图维护术语与关系，代理借 MCP 搜索、检索或查询，人工审核的整理策略决定哪些修改可供使用。权限文档称非结构化来源在摄取时将文档 ACL 附到图节点，查询时过滤；结构化来源由原系统在读取时执行权限。身份传播和权限同步的配置仍需验证。编辑建议权限缺失、来源冲突或低置信度时不自动给出业务结论，由数据负责人核对后再进入订单工作流。",
+      "evidence": "证据等级：B，AWS 正式发布公告和权限文档确认其声明的功能与 ACL 处理方式；InfoQ 独立报道了发布，但没有独立复现实验。3M 的准确率翻倍来自厂商页面的客户陈述，未给出起始准确率、问题数量、抽样方法、观察期或成本，不能算总体业务收益。BBVA 在同页还自述从 54% 至 89%，经纠正后 97%，但其题目、分母和人工纠正成本亦未公开；不能把两家数字合并。编辑推断：先验收定义与权限，再比较真实任务回答质量，比只统计查询次数更有意义。",
+      "idea": "面向订单运营和数据治理人员，选一种销售订单口径，整理十个脱敏常见问题及认证来源，比较是否使用共享定义时的回答。数据负责人确认口径，权限管理员验证越权访问被拒，人工复核后才共享；记录正确率、来源可追溯率和复核时间。",
+      "image": {
+        "src": "/cases/customer-service-rag.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "代理完成工单，却可能覆盖并发安全补丁",
+      "type": "预印本／开源事务基准",
+      "source": "2026-12-01，Sah 等，arXiv",
+      "url": "https://arxiv.org/abs/2612.01881",
+      "relatedLinks": [
+        {
+          "label": "论文摘要与实验设计镜像",
+          "url": "https://pith.science/paper/2612.01881"
+        }
+      ],
+      "summary": "EnterpriseSim 用 PostgreSQL 构建跨六个模拟部门的事务环境，让代理在超时不明、其他工作者同时写入等条件下处理工单。基准包含 83 个任务，其中 53 个包含两种以上风险；研究共报告 3,619 次运行。作者发现，即使代理表面上完成任务，也可能重复退款或覆盖安全补丁；在所测并发补丁竞态中，七个模型未能在无防护条件下通过。它把验收点从“代理说完成了”推进到数据库最终状态是否仍安全。",
+      "design": "输入为模拟的企业任务、数据库状态和工具控制台；代理调用工具处理事件，四个后台工作者并发改变共享记录，测试注入模糊超时。评分直接检查 SQL 状态，支持确定性重放，不用语言模型判断最终状态。作者比较运行时保护层；提交前检查可阻止所观测的单代理危险写入，但多写者预算约束仍需数据库锁。论文没有证明真实企业权限或故障恢复已就绪；试点应在隔离数据库运行，冲突和不明结果交人处理。",
+      "evidence": "证据等级：B，开源基准作者的预印本模拟实验，非真实客户生产证明。83 任务中 30 个为单事件、53 个含多风险；3,619 是各实验的运行次数而非独立企业。53 个引导任务中模型通过率为 47.2%–98.1%；另一个同一批 20 任务的控制台对照中，表现下降 10–30 个百分点，两组分母不能混用。提交门在所观测单代理测试中误拦为零、p99 小于 10 毫秒，但不覆盖所有生产工作负载；单节点数据库、模拟外部边界和任务构造限制外推。编辑推断：应同时测最终状态、并发冲突及保护规则的业务例外。",
+      "idea": "面向退款系统工程师，在隔离数据库重放一种超时重试及并发退款场景；代理只提出操作，值班人批准，提交前检查重复键和预算上限。比较重复退款数、错误拦截、冲突恢复时间及每单人工处理时间，不连接真实支付。保留每次冲突的回放记录，供值班人复盘。",
+      "image": {
+        "src": "/cases/entcollabbench.jpg",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    }
+  ],
+  "projectIdeas": [
+    {
+      "title": "发票原图核验卡",
+      "description": "面向应付账款质检，选二十张授权脱敏发票，把总额识别值与原图位置并排；人工复核后才入账，统计抄录错、算术一致但错读和复核分钟。",
+      "tags": [
+        "财务",
+        "人工复核"
+      ]
+    },
+    {
+      "title": "并发退款隔离回放",
+      "description": "面向退款系统工程师，在隔离数据库重放超时重试和并发写入；操作由值班人批准，比较重复退款、误拦、冲突恢复时间和人工分钟。",
+      "tags": [
+        "并发",
+        "事务安全"
+      ]
+    }
+  ],
+  "translations": {
+    "en": {
+      "thesis": "This December 4 issue was backfilled on December 10, 2026, using sources public by its issue date. Reliable agents require traceable facts, permissions, concurrent state and human review, not just generated answers.\n\nCost attribution, financial transcription, shared definitions and concurrent writes occupy different parts of a workflow. Reports, citations and closed tickets do not establish correct source values, access or final state. Our inference is to preserve traceable evidence and human confirmation across handoffs while measuring review and rework.",
+      "takeaways": [
+        "The FinOps agent adds read-only cross-account investigations; the announcement proves neither attribution accuracy nor actual savings.",
+        "The financial-image 19/126 versus 0/126 result is not a natural error rate; arithmetic consistency does not replace inspection of the image.",
+        "AWS Context uses different ACL paths for structured and unstructured sources; 3M's doubled accuracy is a customer claim with an undisclosed denominator.",
+        "EnterpriseSim uses final SQL state and concurrent races to expose simulated risk; single-agent gating cannot be generalized to multi-writer production systems."
+      ],
+      "contrarian": "A common claim is that richer business context always improves agents' readings and actions. In the financial-image experiment, related surrounding edits increased wrong readings, and complex consoles and contention lowered EnterpriseSim results. Our inference is that information without clear provenance, permissions or state constraints can introduce errors. Representative randomized real-task comparisons showing sustained reductions in wrong readings, unauthorized access and rework, including maintenance and review costs, would overturn that judgment.",
+      "items": [
+        {
+          "title": "A bill spikes: cross-account investigation is not automatic savings",
+          "type": "Vendor preview announcement / operations documentation",
+          "source": "2026-12-02, AWS",
+          "summary": "AWS extended the preview of Ops Agent for FinOps to organization-wide configuration from a management or delegated administrator account. It can investigate member-account anomalies using cost and usage, CloudWatch and CloudTrail data, answer natural-language questions, create recurring reports, and suggest or analyze Savings Plans. It brings scattered billing clues into one investigation, but does not establish automatic remediation or measured customer savings. Verify coverage and account permissions before use.",
+          "design": "Inputs are member-account cost and usage, monitoring metrics, activity logs and a finance user's question. The agent uses them for anomaly analysis and reports. AWS describes organization-level access as read-only, configured from the management or delegated administrator account; it does not disclose the model or retrieval ranking. Send findings to finance and resource owners for review; purchases and configuration changes follow existing approvals. If evidence is missing, a query times out or attribution remains uncertain, preserve the bill and escalate to a person instead of presenting a guess as fact.",
+          "evidence": "Grade B: AWS's announcement and operating documentation establish preview functionality, read-only scope and the investigation entry point, not an independent operational outcome. The vendor reports no sample of cost anomalies, attribution accuracy, false-positive rate, runtime cost, savings or observation period. Actual cross-account data depend on organizational, role and data configuration; a product announcement is not a permissions audit. Our inference is that investigation speed is a process measure, while verified causes and subsequent bills are needed to estimate financial value. Missing tags can bias measurement. Record these missing measures during a pilot rather than treating them as established outcomes.",
+          "idea": "For cloud finance, select ten previously investigated cost changes from one week and generate read-only explanations linked to bills and logs. Finance staff blind-review causes; resource owners approve any action. Compare attribution accuracy, missing evidence and human review minutes; do not count recommendations as realized savings.",
+          "relatedLinks": [
+            {
+              "label": "Anomaly investigation documentation"
+            }
+          ],
+          "image": {
+            "alt": "Related archive illustration",
+            "caption": "Related illustration from the archive, not an original image from this source."
+          }
+        },
+        {
+          "title": "Nearby numbers change the reading: a balanced table can still be mistranscribed",
+          "type": "Preprint / financial-report and invoice image experiments",
+          "source": "Submitted 2026-11-30; public in December, Paliwal et al.",
+          "summary": "If the pixels of a financial-report total stay fixed but nearby amounts change, will a model read the printed number or one that better fits the new arithmetic? Researchers create controlled conflicts in financial reports and invoices, separating visual transcription from downstream arithmetic consistency. In a layout-preserving follow-up on 21 readable targets, GPT reported the wrong sum in 19 of 126 relevant-edit readings versus 0 of 126 controls. Arithmetic consistency alone does not prove a source document was read correctly; this is not a natural business error rate.",
+          "design": "The input is a financial report or invoice image and the model reads a designated amount. Researchers keep target pixels fixed while changing related or unrelated surrounding amounts, comparing readings; three blinded readers first rate readability, and follow-ups control number position and page layout. The paper does not provide a production repair method or enterprise identity and exception controls. We suggest displaying the crop, extracted value and source location, stopping automatic posting for unclear images, inconsistent reads or reconciliation conflicts and routing these to finance staff.",
+          "evidence": "Grade B: a controlled author preprint, not a peer-reviewed production evaluation. Three blinded readers deemed 81 of 102 report targets readable. A layout-preserving test used 21 readable targets and found 19/126 versus 0/126, a 15.08 percentage-point difference with an interval of 3.17–29.37 points. The 126 readings are repeated observations, not independent documents. The paper also reports weaker invoice results, position and prompt sensitivity, and cases where context helps. The work establishes neither natural error rates nor an internal mechanism or validated repair; reused sources and constructed conflicts limit generalization.",
+          "idea": "For accounts-payable quality staff, sample 20 authorized de-identified invoices and display each extracted total beside its original crop. Require human confirmation before posting. In a separate small perturbation test measure transcription errors, arithmetic-consistent wrong values and review minutes; never mix manipulated documents into real records.",
+          "relatedLinks": [
+            {
+              "label": "Paper abstract mirror"
+            }
+          ],
+          "image": {
+            "alt": "Related archive illustration",
+            "caption": "Related illustration from the archive, not an original image from this source."
+          }
+        },
+        {
+          "title": "A shared sales-order definition still needs inherited access control",
+          "type": "Vendor general release / customer statement / independent reporting",
+          "source": "2026-12-01, AWS; 2026-12-02, InfoQ",
+          "summary": "AWS Context became generally available to give multiple business agents shared terminology, metric definitions and rules. It connects existing data and documents, builds a context graph and exposes search and queries through MCP tools. In AWS's customer material, 3M says accuracy on frequent sales-order questions doubled in preview and answers trace to certified sources; it discloses no denominator. For supply-chain and finance teams, the important issue is how definitions and sources are maintained jointly, not merely whether answers are fluent. Teams must also check update timeliness and assign ownership of the definitions.",
+          "design": "Inputs include structured data, documents, dictionaries, query examples and business rules. The context graph represents terms and relationships; an agent uses MCP to search, retrieve or query. Curation policies with human review determine which changes are available. AWS's ACL documentation says unstructured document ACLs attach to graph nodes at ingestion and filter at query time, while source systems enforce structured-data access on reads. Identity propagation and synchronization still require testing. Missing permission, conflicting sources or uncertainty should route the case to a data owner before affecting an order.",
+          "evidence": "Grade B: AWS's release announcement and ACL documentation establish its stated capabilities and access model; InfoQ independently reported the release, not an independent replication. The doubled accuracy is 3M's statement on AWS's page; baseline, question count, sampling, duration and cost are undisclosed. BBVA separately claims 54% to 89%, then 97% after corrections, also without disclosed denominators or correction costs. Do not combine the customers' metrics. Our inference is to validate definitions and permissions before comparing real-task answers rather than merely counting queries.",
+          "idea": "For order operations and data governance, select one order definition, ten de-identified frequent questions and certified sources. Compare answers with and without the shared definition. A data owner approves the definition and an access administrator tests denied access; share only after review. Measure answer accuracy, source traceability and review time.",
+          "relatedLinks": [
+            {
+              "label": "Customer statements"
+            },
+            {
+              "label": "Access control documentation"
+            },
+            {
+              "label": "Independent reporting"
+            }
+          ],
+          "image": {
+            "alt": "Related archive illustration",
+            "caption": "Related illustration from the archive, not an original image from this source."
+          }
+        },
+        {
+          "title": "An agent can close the ticket while overwriting a concurrent security patch",
+          "type": "Preprint / open-source transaction benchmark",
+          "source": "2026-12-01, Sah et al., arXiv",
+          "summary": "EnterpriseSim uses PostgreSQL to simulate six departments and asks agents to handle incidents under ambiguous timeouts and concurrent writes. It includes 83 tasks, 53 with at least two hazards, and reports 3,619 total runs. The authors find that an agent can appear to complete a task while duplicating a refund or overwriting a security patch; none of seven tested models passed an unguarded concurrent patch race. The acceptance criterion moves from what the agent says to whether final database state remains safe.",
+          "design": "Inputs are simulated enterprise tasks, database state and a tool console. Agents call tools while four background workers mutate shared records and ambiguous timeouts are injected. The benchmark grades SQL state directly and supports deterministic replay rather than using an LLM as final judge. The authors compare runtime safeguards: a commit gate blocks observed unsafe single-agent writes, but parallel multi-writer budget caps still require database locks. This does not establish real-enterprise authorization or recovery. Run trials in isolation and escalate conflicts or ambiguous outcomes to a person.",
+          "evidence": "Grade B: an open-source benchmark creator's preprint simulation, not customer production evidence. Of 83 tasks, 30 involve one incident and 53 multiple hazards; 3,619 is the number of experimental runs, not companies. Guided pass rates on 53 tasks span 47.2%–98.1%; a separate matched 20-task console comparison drops 10–30 percentage points, so denominators cannot be mixed. The commit gate had zero false blocks and under 10 ms p99 in observed single-agent tests, not all production workloads. Single-node storage, simulated external boundaries and designed tasks restrict generalization. Test final state, contention and legitimate exceptions.",
+          "idea": "For refund-system engineers, replay one ambiguous timeout and concurrent refund in an isolated database. The agent proposes actions, an operator approves, and a commit check tests duplicate keys and budget caps. Compare duplicate refunds, false blocks, conflict recovery time and human minutes per case; do not connect real payments. Retain a replay record for each conflict for the on-call operator to review.",
+          "relatedLinks": [
+            {
+              "label": "Paper abstract and experimental design mirror"
+            }
+          ],
+          "image": {
+            "alt": "Related archive illustration",
+            "caption": "Related illustration from the archive, not an original image from this source."
+          }
+        }
+      ],
+      "projectIdeas": [
+        {
+          "title": "Invoice source verification card",
+          "description": "For accounts-payable quality staff, display extracted totals and source crops for 20 authorized de-identified invoices. A person confirms before posting; count transcription errors, arithmetic-consistent wrong values and review minutes.",
+          "tags": [
+            "Finance",
+            "Human review"
+          ]
+        },
+        {
+          "title": "Isolated concurrent-refund replay",
+          "description": "For refund engineers, replay timeout retries and concurrent writes in an isolated database. An operator approves actions; compare duplicate refunds, false blocks, conflict recovery and human minutes.",
+          "tags": [
+            "Concurrency",
+            "Transaction safety"
+          ]
+        }
+      ]
+    }
+  },
+  "contentHash": "3cca2bef4014d902"
+}
