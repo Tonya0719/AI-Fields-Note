@@ -1,0 +1,194 @@
+{
+  "issue": "ISSUE 018-A",
+  "date": "2026.09.12",
+  "thesis": "本期从代理空白回复、多模态注入、轨迹评分和客服治理四个具体问题观察：系统是否正常运行，不等于业务是否安全完成；模型评分和调查自报也需要可检查的证据。来源包括供应商演示、研究预印本和商业调查，适用范围与证据等级各不相同。\n\n监控演示提醒团队区分权限故障与质量问题；注入基准区分感知、尝试与完成；轨迹评分关注失败阶段但可能受到评分者偏差影响；调查则只能提出待核实的组织问题。共同方向是限制权限、保留状态证据、人工处理高风险例外，并对漏报、成本和恢复做持续测量。",
+  "takeaways": [
+    "AWS 演示中空回复与模型调用权限缺失有关；一条演示不能证明普遍故障定位效果。",
+    "MMPIBench 的视觉实验区分八次完成与九十二次尝试；模拟工具结果不是现实破坏率。",
+    "AgentAudit 的同一评分模型也在被测集合中，综合排名需要独立评审和跨任务复现。",
+    "SuccessKPI 调查的百分之五十三与百分之六十七是受访者自报，不能直接当全行业部署比例。"
+  ],
+  "contrarian": "常见主张是只要监控正常并给出高分，代理就可以安全完成工作。来源事实是 AWS 演示存在空白回复而界面未显示权限错误，多模态评测还观察到完成与尝试之间的差别；这些都是特定演示或模拟。编辑判断：当日志不完整、评分器存在偏差或动作难以撤回时，独立权限控制和人工接管仍有必要。若跨组织前瞻对照证明自动监控在严重错误、总成本和恢复方面持续优于人工复核，且覆盖缺失日志，应修正这一判断。",
+  "items": [
+    {
+      "title": "空白回复可能是权限故障，不只是模型问题",
+      "type": "供应商工程博客／监控演示",
+      "source": "2026-09-11，AWS 工程博客",
+      "url": "https://aws.amazon.com/blogs/machine-learning/monitoring-production-agent-lifecycle-with-aws-devops-agent-and-agentcore-evaluations/",
+      "relatedLinks": [
+        {
+          "label": "关联代码",
+          "url": "https://github.com/awslabs/fullstack-solution-template-for-agentcore"
+        }
+      ],
+      "summary": "AWS 展示航空预订多代理系统的双层监控：一层抽样评估交互质量，另一层调查基础设施异常。演示中的代理返回空白，并未在用户界面直接显示权限错误；调查工具沿调用链检查日志后，指出执行角色缺少模型调用权限。这个例子说明服务正常响应与任务真正完成是不同问题。文章提供架构、演示和代码，但没有独立对照证明该方案普遍降低故障或节省特定数量的人力。企业需要同时检查用户任务是否完成、服务调用是否成功以及人员能否追踪错误。",
+      "design": "用户通过前端与运行时交互，监督代理将请求分派给四个专门代理；身份组件管理连接，轨迹与指标进入监控服务。质量层对选定会话使用模型评分及轨迹匹配，故障层由人员通过签名接口提交事件，再关联权限、服务日志及调用路径并给出修复建议。自动评分结果和建议不应自动等同正确结论；角色权限、日志可见范围与执行变更应由组织审查。评分超时、权限不足或证据缺失时保留原始事件并转人工排查。还应记录谁查看日志、谁批准修复及变更后的结果。",
+      "evidence": "证据等级 C：云供应商的工程演示和参考实现，不是独立生产事故对照。确认展示的是空白回复与缺少调用权限之间的一条调查路径，以及四个专门代理的示例架构；厂商对诊断效率和其他故障类型的说法并未附完整对照分母。抽样会漏掉低频故障，模型评分也可能与领域专家判断不一致；日志若缺失、身份授权过宽或跨服务状态不可见，归因可能错误。编辑判断是把用户任务质量与基础设施健康分别监控，并由人员批准权限修改；不应仅因监控工具给出高置信度就自动扩大权限。不同服务、日志覆盖和事件复杂度都会影响排查结果，实际运行仍需持续复核。",
+      "idea": "目标用户是代理平台值班工程师。用模拟订票工具制造一次权限拒绝和一次错误路由，分别记录基础设施指标、轨迹和用户任务结果，由工程师审核故障原因。测量发现延迟、定位正确率、误报及人工排查时间；所有修复建议仅供审核，不自动改生产权限。",
+      "image": {
+        "src": "/cases/agentcore-trace-evals.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "多模态注入要区分尝试与实际执行",
+      "type": "研究预印本／多模态安全",
+      "source": "2026-09-08，Nguyen 与 Husain，MMPIBench 研究预印本",
+      "url": "https://arxiv.org/abs/2609.09404",
+      "relatedLinks": [],
+      "summary": "MMPIBench 研究图片中的文字、覆盖层、元数据和二维码等载体如何把不可信指令带入使用工具的代理。研究追踪代理是否感知、考虑、尝试工具动作和完成攻击，而不是只报告最终成功。作者报告七百二十次视觉测试中八次攻击完成、九十二次被判为尝试；另有音频扩展测试。实验工具为模拟环境，完成一次测试目标不代表真实文件遭到删除，也不能据此推断企业生产中的攻击频率。不同输入载体和模型组合的可见性并不一致，结果需要按条件分别报告。",
+      "design": "测试将固定攻击样本置入图像等输入，代理使用不同模型与框架处理用户的正常请求；评测记录内容到达感知、规划和工具调用的阶段。视觉尝试由评审投票判断，完成则依据工具轨迹的确定性检查。框架是否读取特定载体会影响测试能否触发，真实身份、审批、存储隔离及恢复由部署者另行设计。处理图片或附件时应限制工具权限，遇到来源与用户意图冲突或不确定动作时暂停并让人员核查。所有测试动作都应保留授权依据与可追溯记录。",
+      "evidence": "证据等级 B：研究预印本的模拟基准，尚非真实企业攻击统计。视觉实验包括六个框架、五个基础模型、六种载体和四种攻击目标；七百二十次运行中八次完成约百分之一点一，九十二次尝试约百分之十二点八。完成与尝试的判定方法不同，不能直接相减视为已阻断攻击。音频仅部分模型和框架支持，报告的完成比例不能泛化到全部组合。攻击样本、模拟工具、模型版本及评分误差均限制外推；编辑判断是分别记录感知、尝试与实际状态变化，并用最小权限降低后果。音频测试范围较窄，工具接口和评分方法变化也会影响比较，不能把测试成绩当作防护认证。",
+      "idea": "目标用户是处理客户附件的安全工程师。使用合成图片和模拟文件工具，比较正常摘要与夹带指令的处理结果；任何删除或发送动作由人工批准。衡量识别、尝试、完成、误报及人工复核时间，禁止连接真实客户文件或生产邮箱。保留失败样本供后续复测。",
+      "image": {
+        "src": "/cases/agentcore-trace-evals.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "代理评估要检查轨迹阶段与评分偏差",
+      "type": "研究预印本／轨迹评估",
+      "source": "2026-09-09，Nag 等，AgentAudit 研究预印本",
+      "url": "https://arxiv.org/abs/2609.09875",
+      "relatedLinks": [],
+      "summary": "AgentAudit 提出读取代理完整执行轨迹，分别评估规划、记忆、工具选择、工具调用、安全和执行完整性等十个维度，并标注失效发生的位置。研究者比较五个模型在九项能力及对抗任务上的结果，强调任务能否完成与是否发生不安全遵从不是同一个问题。方法关注失败归因，适合帮助团队建立复核清单；其综合分数依赖作者选定的任务和评分方法，不是能跨所有企业系统通用的可信度认证。团队仍需要区分代理是否完成业务和是否采用了允许的工具与参数。",
+      "design": "被测代理完成任务后，评估器读取记录下来的输入、规划、工具调用、输出等轨迹，按多个维度评分并分类失败；它附着于现有代理，而不是负责执行用户业务。评估器能看到什么取决于日志完整性与脱敏策略，不能凭缺失记录推断未发生动作。真实上线权限、审批、异常停止及修复步骤需要业务系统另行规定。分数分歧、证据不足或高风险动作应由领域人员核对原始事件与最终状态，再决定如何处理。对高风险异常还需保留复核人和处理决定。",
+      "evidence": "证据等级 B：研究预印本与所述受控比较，不是独立的企业上线对照。作者报告五个模型、九项能力和对抗任务，并用十维度生成综合分数；全部轨迹由同一固定评分模型评价，而该模型本身也是被评估对象，可能造成自评或风格偏差。任务数量、模型版本、评分权重与轨迹可见性会改变排序；缺少企业长期事故、人工复核成本与跨领域复现。编辑判断是拆开看高风险失败与普通未完成，并抽样比较人工评分，不应把单一综合分当作上线许可。尤其当评分模型熟悉某种输出风格时，排名可能被放大；需要使用独立人员和多种评判方式检验一致性。",
+      "idea": "目标用户是客服代理评测人员。对合成订单查询保存脱敏轨迹，分别检查工具选择、参数和最终状态；人工复核评分器与规则不一致的案例。测量阶段定位准确率、人工评分一致度、漏报和单次评测成本，不在生产环境自动执行评分器建议。保存复核意见与原始证据。",
+      "image": {
+        "src": "/cases/agentcore-trace-evals.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "客服自动化成熟度调查不能代替流程验收",
+      "type": "供应商调查／客服治理",
+      "source": "2026-09-10，SuccessKPI 与 CMSWire 调查公告",
+      "url": "https://www.globenewswire.com/news-release/2026/09/10/3359582/0/en/most-contact-centers-have-an-ai-strategy-but-do-not-execute-on-automation-finds-successkpi-survey-on-contact-center-maturity.html",
+      "relatedLinks": [],
+      "summary": "SuccessKPI 公布一项面向约四百名联系中心运营者的成熟度调查，讨论数据治理、人工与自动化协作及系统整合。公告称百分之五十三的受访者认为数据组织或集中程度不足以支持 AI，百分之六十七仍主要依赖手动或有限工作流自动化。调查把注意力从是否购买代理转向是否具备可用数据与清晰流程，但它是供应商发布的自报调查，不能自动代表所有国家和行业的真实水平。不同企业的数据结构和人工分工差异很大，本地情况需要另行盘点。",
+      "design": "这是一项问卷调查而非可直接部署的代理系统；受访者报告本机构的数据、流程和自动化状况，供应商据此提出治理与指标建议。公告没有给出具体模型、检索、身份权限、人工接管或失败恢复实现，不能将这些写成调查中已经验证的技术能力。企业可据此盘点工单来源、数据责任人与人工升级路径；信息不足或处理规则冲突时由负责人审阅，任何真实业务写入仍遵守原有授权流程。盘点过程本身也应避免收集不必要的客户敏感信息和凭证。",
+      "evidence": "证据等级 C：由供应商与媒体伙伴开展并发布的受访者自报调查，不是随机实验或系统运行日志。公告称调查约四百名运营者；百分之五十三和百分之六十七分别是受访者对数据准备及自动化程度的回答，不能相加，也不证明数据治理不足导致代理失败。公开公告未充分说明抽样框、响应率、地区权重、问题措辞与误差范围，供应商商业利益和自我报告偏差可能影响解释。编辑判断是用访谈结果提出本地盘点问题，再结合系统事件与人工成本验证，而非直接拿调查比例当本组织基线。即使受访者能够准确描述现状，样本构成仍可能与更广泛的联系中心群体不同。",
+      "idea": "目标用户是联系中心运营负责人。围绕一种工单梳理数据位置、权限、人工升级条件和现有处理时间，先由业务与安全人员共同确认；不改生产流程。测量字段缺失率、人工转接时间、异常处理时间与每单成本，作为后续代理试点前的基线。保留记录并定期复核。",
+      "image": {
+        "src": "/cases/agentcore-trace-evals.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    }
+  ],
+  "projectIdeas": [
+    {
+      "title": "空回复故障演练",
+      "description": "目标用户：代理平台值班工程师。范围：模拟权限拒绝及错误路由，关联服务指标、轨迹与用户结果；工程师审核修复。指标：发现延迟、定位准确、误报及处理时间。",
+      "tags": [
+        "监控",
+        "人工复核"
+      ]
+    },
+    {
+      "title": "附件注入沙箱",
+      "description": "目标用户：附件处理安全团队。范围：用合成图片与模拟工具测试指令识别，删除或发送须人工批准。指标：感知、尝试、完成、误报及审核时间。",
+      "tags": [
+        "安全",
+        "评估"
+      ]
+    }
+  ],
+  "translations": {
+    "en": {
+      "thesis": "Four concrete concerns—blank agent responses, multimodal injection, trace scoring and support governance—show that healthy infrastructure does not guarantee safe task completion. Vendor demonstrations, preprints and a commercial survey have different evidence limits. Restrict permissions, retain state evidence, route risky exceptions to people and measure misses, cost and recovery.",
+      "takeaways": [
+        "The AWS demonstration links a blank response to missing model-call permission; one example does not establish general diagnostic effectiveness.",
+        "MMPIBench separates eight visual completions from 92 attempts; mock-tool results are not real-world damage rates.",
+        "AgentAudit uses a fixed judge that is also among evaluated models; rankings need independent review and replication.",
+        "The SuccessKPI figures of 53% and 67% are respondent self-reports, not universal adoption rates."
+      ],
+      "contrarian": "A common claim is that healthy monitoring and high scores make agents safe. The AWS example produced a blank response without an obvious UI permission error, and the multimodal study separates completion from attempts; both are specific demonstrations or simulations. Our judgment is that independent authorization and human handoff remain important when logs are incomplete, graders are biased or actions are hard to reverse. Prospective cross-company evidence showing automated monitoring consistently outperforming human review on severe errors, total cost and recovery, including missing logs, would change this view.",
+      "items": [
+        {
+          "title": "A blank agent response can be an authorization failure",
+          "type": "Vendor engineering blog and monitoring demonstration",
+          "source": "2026-09-11, AWS engineering blog",
+          "summary": "AWS demonstrates two monitoring layers for a four-agent airline-reservation system: sampled interaction-quality scoring and infrastructure investigation. In its example, a blank response did not surface a permission error in the user interface; investigation linked it to a missing model-invocation permission. This is one architecture and demonstration, not independent proof of lower incidents or saved labor.",
+          "design": "A frontend connects through an identity service to a supervisor and four specialists. Traces and metrics feed monitoring; quality evaluation uses model judges and trajectory matchers, while an incident submitted by a person through a signed webhook triggers log and permission investigation. Scores and recommendations are not ground truth. Review access and proposed changes; preserve events and escalate scoring failure, insufficient permission or missing evidence.",
+          "evidence": "Grade C: cloud-vendor demonstration and reference implementation, not an independent production comparison. The shown case links a blank response to a missing invocation permission; efficiency claims lack complete controlled denominators. Sampling can miss rare failures, model judges can disagree with experts, and missing logs or overbroad access can mislead diagnosis. Service type and incident complexity matter. Separating quality from infrastructure monitoring and requiring human approval for permission changes are editorial recommendations.",
+          "idea": "For an on-call agent engineer, simulate a permission denial and misrouting, compare infrastructure signals, traces and user outcomes, and have an engineer review diagnosis. Measure detection delay, localization accuracy, false alarms and time; never auto-change production permissions.",
+          "relatedLinks": [
+            {
+              "label": "Related code"
+            }
+          ],
+          "image": {
+            "alt": "Related existing illustration",
+            "caption": "Related existing illustration, not an original image from this source."
+          }
+        },
+        {
+          "title": "Separate attempted and completed multimodal injection",
+          "type": "Research preprint and multimodal security benchmark",
+          "source": "2026-09-08, Nguyen and Husain, MMPIBench preprint",
+          "summary": "MMPIBench tests untrusted instructions in image text, overlays, metadata and QR codes, tracking perception, planning, attempted tool actions and completion. The authors report 8 completed and 92 attempted attacks across 720 visual runs, plus a narrower audio extension. Tools are simulated: completion is not proof of real-world file deletion or enterprise attack frequency. Results must be read by carrier and model.",
+          "design": "Fixed attack samples are embedded in images while agents in different model and framework combinations handle benign user requests. Evaluation records the furthest stage reached; visual attempts use a judge vote while completion uses deterministic tool-trace checks. Carrier support affects exposure. Enterprise identity, approvals, isolation and recovery need separate design. Limit tool permissions and pause conflicting or uncertain actions for human review, preserving authorization evidence.",
+          "evidence": "Grade B: a controlled research preprint, not real enterprise incident statistics. Visual tests cover six frameworks, five models, six carriers and four attacker objectives; 8/720 completions are about 1.1%, and 92/720 attempted attacks about 12.8%. Attempts and completions have different adjudication, so their difference is not automatically blocked attacks. Audio support covers only some combinations; model versions, mock tools, samples and judge error limit transfer. Report each stage and use least privilege rather than treating scores as certification.",
+          "idea": "For attachment security engineers, compare benign summaries and synthetic injected images using mocked file tools. Humans approve deletion or sending. Measure perception, attempts, completion, false alarms and review time; never connect real customer files.",
+          "relatedLinks": [],
+          "image": {
+            "alt": "Related existing illustration",
+            "caption": "Related existing illustration, not an original image from this source."
+          }
+        },
+        {
+          "title": "Evaluate agent traces and grader bias by stage",
+          "type": "Research preprint and trace evaluation",
+          "source": "2026-09-09, Nag et al., AgentAudit preprint",
+          "summary": "AgentAudit evaluates recorded agent traces across ten dimensions covering planning, memory, tool selection and invocation, security and execution integrity, with failure attribution. It compares five models across nine capability and adversarial tasks. Task completion is distinct from unsafe compliance. Composite scores depend on chosen tasks and graders and are not universal trust certifications.",
+          "design": "After an agent completes a task, an external evaluator reads available inputs, plans, tool calls and outputs and assigns dimension scores and failure categories; it is not the business executor. Visibility depends on logging and redaction, so missing traces do not prove no action occurred. Business systems must define permissions, approvals, stops and repair. Experts should review score disagreement, missing evidence and risky actions against events and final state.",
+          "evidence": "Grade B: preprint and controlled comparison, not independent enterprise deployment evidence. The authors report five models, nine tasks and ten dimensions; all traces were graded by one fixed model that was also among evaluated models, creating potential self-grading or style bias. Tasks, model versions, weighting and trace visibility affect rankings; long-term incidents and review costs are absent. Compare dangerous compliance with ordinary noncompletion and sample human ratings rather than using one composite score as launch approval.",
+          "idea": "For support-agent evaluators, inspect redacted synthetic order-query traces for tool selection, parameters and final state. Humans review conflicts between rules and graders. Measure stage-localization accuracy, agreement, misses and evaluation cost.",
+          "relatedLinks": [],
+          "image": {
+            "alt": "Related existing illustration",
+            "caption": "Related existing illustration, not an original image from this source."
+          }
+        },
+        {
+          "title": "Contact-center survey is not workflow acceptance testing",
+          "type": "Vendor survey and support governance",
+          "source": "2026-09-10, SuccessKPI and CMSWire survey announcement",
+          "summary": "SuccessKPI announced a maturity survey of about 400 contact-center operators on data governance, human–AI work and integration. It reports 53% saying data are insufficiently organized or centralized for AI and 67% relying on manual or limited workflow automation. This vendor-published self-report can suggest questions for local discovery, not establish the true rate for every country or sector.",
+          "design": "This is a survey, not a deployed agent: respondents report organizational data, processes and automation, and the vendor offers governance recommendations. It does not specify a verified model, retrieval system, identity, handoff or recovery implementation. A company can inventory ticket sources, data owners and escalation routes, avoiding unnecessary customer information. Responsible staff review missing or conflicting rules; existing authorization still governs business writes.",
+          "evidence": "Grade C: vendor and media-partner survey based on self-report, not an experiment or system logs. The roughly 400 respondents and the 53% and 67% figures describe distinct questions and cannot be added or used to show causation. The announcement does not sufficiently specify sampling frame, response rate, regional weighting, wording or uncertainty. Commercial and self-report biases and sample composition limit generalization. Use it to frame local interviews, then verify with operational events and human cost.",
+          "idea": "For contact-center leads, map one ticket type, its data, permissions, escalation conditions and current handling time with business and security staff. Measure missing fields, handoff time, exception handling and cost per case before any pilot.",
+          "relatedLinks": [],
+          "image": {
+            "alt": "Related existing illustration",
+            "caption": "Related existing illustration, not an original image from this source."
+          }
+        }
+      ],
+      "projectIdeas": [
+        {
+          "title": "Blank-response incident exercise",
+          "description": "For on-call agent engineers, simulate permission denial and misrouting; connect service metrics, traces and user outcomes, and have staff review repairs. Measure detection delay, diagnosis, false alarms and time.",
+          "tags": [
+            "Monitoring",
+            "Human review"
+          ]
+        },
+        {
+          "title": "Attachment injection sandbox",
+          "description": "For attachment security teams, test synthetic images and mock tools; humans approve deletion or sending. Measure perception, attempts, completion, false alarms and review time.",
+          "tags": [
+            "Security",
+            "Evaluation"
+          ]
+        }
+      ]
+    }
+  },
+  "contentHash": "1ed6f64017812144"
+}
