@@ -1,0 +1,185 @@
+{
+  "issue": "ISSUE 112",
+  "date": "2026.12.16",
+  "thesis": "本期围绕云费用查询、内容质量、数据流水线及异常求助，比较模型生成速度与实际业务交付。三项企业案例是合作方自报，一项为模拟研究；人工审批、完整成本和恢复仍需单独衡量。\n\nPwC 的查询案例强调生成和执行分离，Telia 通过人工审批保护写入，Carbon Arc 展示审核仍是交付瓶颈，求助实验则检验代理能否主动提出问题。三个案例均为合作方自报，一项研究为模拟；它们不能相加为统一收益。共同方向是给人清楚的上下文、可批准的具体动作和可测量的交接队列，并分别统计模型、审核与异常恢复成本。",
+  "takeaways": [
+    "PwC 的云财务案例将 SQL 草稿与执行分开，但“八小时以上到五分钟以内”缺少公开样本与对照，不能直接外推。",
+    "Telia 的 486 小时与约 3.3 倍回报是基于工作转交及成本假设的潜力估算，不等于已实际节省。",
+    "Carbon Arc 的 152 分钟是代码生成中位数；八项资产的交付中位数仍为 36 天，审核不能从总成本中消失。",
+    "求助实验中专门工具使汇总静默完成比例从 57% 降到 25%，但实验不模拟人工回复或证明生产事故减少。"
+  ],
+  "contrarian": "常见观点是代理生成足够快，就能等比例缩短业务交付周期。来源事实是 Carbon Arc 报告代码生成约 152 分钟，但八项资产的客户交付中位数仍为 36 天；Telia 的节省则是依赖假设的测算，不是对照实验。编辑判断：当审核、权限或跨团队交接主导等待时，优化模型速度可能不如改进人工处理能力有效。若跨团队前瞻对照显示生成速度提升后端到端时间、错误率和总成本持续同步下降，且审核队列没有扩大，应修正这一判断。",
+  "items": [
+    {
+      "title": "云财务查询：生成 SQL 后交给分析师执行",
+      "type": "企业工程案例",
+      "source": "2026-12-15，PwC",
+      "url": "https://www.pwc.com/us/en/technology/alliances/library/five-lessons-forward-deployed-engineering-ai-agents.html",
+      "relatedLinks": [],
+      "summary": "PwC 描述为一家全球媒体娱乐企业的云财务运营团队构建代理，帮助业务人员处理原本依赖工程师的数据问题。三人工程团队将系统分成自然语言查询、流程状态、图表叙述和业务知识检索四类能力，由主管代理识别请求并交给相应专员。供应商称处理数据问题从超过八小时缩短到五分钟以内，但并未公开样本和测量方法。值得关注的是查询生成与执行被拆开，分析师仍在熟悉的分析环境里审查并运行 SQL，而非让模型直接改写业务数据。",
+      "design": "用户提交自然语言问题，主管代理选择专员；SQL 专员通过受限工具发现结构、生成查询并验证，规则限制查询只能访问批准的数据库结构、只读且结果数量有界。分析师在现有界面检查并执行查询，其他专员分别处理状态、图表叙述和知识检索。应用级追踪用同一标识串联路由、模型和工具调用，配合云服务审计记录。文章没有完整说明模型选择、检索权限同步或超时恢复机制；不明确或越权的请求应进入人工处置，这属于编辑建议而非已证实实现。",
+      "evidence": "证据等级 C，为咨询服务商发布的案例说明，客户未具名，也未提供独立审计。确认文章描述了三人团队、四类专员、只读约束以及分析师审核执行；超过八小时到五分钟以内是服务商主张，未说明请求数量、前后口径、数据分布、观察周期和完整成本，不能直接视为随机对照提效。示例主要说明财务查询的责任分离，不代表所有路径都具有同样的权限控制或准确率。文章未给 SQL 正确率、误拒率、错误执行率及人工复核耗时；编辑推断是把模型建议与真实执行分开可降低不可见行动，但效果须在实际流程中验证。案例也没有披露异常请求在不同专员之间被误路由的比例，业务风险和数据权限需另行验收。",
+      "idea": "面向云成本分析师，建立只读沙箱，针对一张费用表生成有解释的查询草稿；规则拒绝写操作、未知表和无界结果，分析师复核后手动执行。对照人工方法记录正确率、违规拦截率、审核时间和每次查询成本，不接生产账单。人工保留问题与审核记录，便于复盘。",
+      "image": {
+        "src": "/cases/agentcore-trace-evals.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "Telia 内容目录代理：节省工时先区分预测和实测",
+      "type": "企业部署案例",
+      "source": "2026-12-07，AWS 与 Telia",
+      "url": "https://aws.amazon.com/blogs/machine-learning/how-telia-scales-team-owned-ai-agents-on-amazon-bedrock-agentcore/",
+      "relatedLinks": [],
+      "summary": "Telia Play 的内容质量团队把分散在工程师手中的目录知识包装成团队自有代理，让产品、编辑和工程人员查询节目元数据并协助处理问题。原文称该代理自 2026 年五月底进入日常生产，所有写入保留人工批准；不同团队维护自己的代理和信任边界。团队回顾一年 754 条支持线程，估算消耗 610 小时，并测算可回收 486 小时，但该数字依赖所有适合的工作都被代理承担。此案例发表于十二月七日，超过七天，作为此前未覆盖的真实部署回看。分析前还应分别记录线程性质和人工处理范围，避免将预估收益当作已实现结果。",
+      "design": "员工用工作账号提出问题，编排层选择所属领域代理，各团队使用独立身份和网关连接私有接口。内容质量代理调用 Claude 推理，并经专用工具读取目录；所有写入需人批准。生产轨迹进入评估，团队还使用缓存控制成本，并在会话结束后评分以处理审批暂停。来源描述了身份和批准边界，但没有完整披露所有检索实现、低置信度拒答和业务故障恢复细节；多团队互联仍需分别核验授权，不能假设任意代理均可读取其他团队的数据。异常时仍应由专员接手。",
+      "evidence": "证据等级 C，来自 Telia 员工与 AWS 合写的案例，数据是团队自有遥测和产能估算，并非独立对照。754 条历史线程对应约 610 小时，其中 460 条被判断可由代理完整处理、124 条部分处理；486 小时和约 3.3 倍回报是基于适用工作全部转交及成本假设的潜力，不是已经核实的节省。文中称支持工时从 2025 年十月峰值 76 小时降到 2026 年七月上半月 8.4 小时，时间窗口并不相同，不能直接作等周期因果比较。四个月自动评估接近九成不等于人工审计，样本分布、评分误差与成本均限制外推。峰值和半月数字可能受到工作季节性及统计范围影响；用户主动提出新问题也改变了工作量，无法仅凭两个时间点归因。所谓回报还依赖小时价值和运行费用假设。",
+      "idea": "面向视频内容运营团队，先选一种目录异常建立只读诊断草稿，将修改建议交质量专员审批。基于同类工单比较解决时间、被采纳比例、错误建议和人工处理成本；记录缺失字段、授权失败及审批超时，不让代理绕过人工直接改目录。将异常案例送回业务人员复核。",
+      "image": {
+        "src": "/cases/agentcore-trace-evals.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "Carbon Arc 数据流水线：生成只需数小时，交付仍需审核",
+      "type": "企业部署案例",
+      "source": "2026-12-07，AWS 与 Carbon Arc",
+      "url": "https://aws.amazon.com/blogs/machine-learning/how-carbon-arc-builds-data-pipelines-in-hours-with-amazon-bedrock-agentcore/",
+      "relatedLinks": [],
+      "summary": "Carbon Arc 为外部数据资产构建清洗与映射流水线，过去依赖工程师根据每家供应商的字段和业务键手写代码。其代理平台自动生成代码并运行测试，再将变更交工程师审核；作者报告一次代码生成运行中位数为 152 分钟，而上线后八项数据资产从首个提交到客户交付中位数仍为 36 天。两者衡量的不是同一段时间：生成变快后，人工审核与交付变成主要约束。本文发表于十二月七日，超过七天，作为此前未覆盖的实践案例回看。这种区分对规划审核人力很重要，也提示团队需要记录从规范确定到最终交付的全部环节。",
+      "design": "分析师和工程师先制定数据规范，代理运行时按技能配置限制可用工具、预算和输出，调用模型及受控的数据、代码和工单接口。每个代码变更先经过自动检查、模型审阅和真实数据样本测试，失败回到修复代理；通过后才交人审核。工具凭证保存在独立令牌库，不直接暴露给代理，运行日志记录成本和耗时；人工确认的修正进入后续可复用记忆。原文未完整披露所有低置信度与超时恢复策略，因此不能假设系统在任意数据异常下都能安全修复。",
+      "evidence": "证据等级 C，作者包含公司人员，数据为企业自身实现结果而非独立随机对照。手工组横跨 19 个数据资产，新流程的 36 天交付中位数仅基于上线后的八项资产；人工旧流程中位数为 59 天，两组任务复杂度可能不同。152 分钟是生成运行中位数而非端到端交付；每条流水线模型费用中位数 23 美元，不含全部人工、算力和运维成本。作者称九十天后续修复提交中位数从 13 到 2，但明确属于早期信号。自动检查抓到的问题包含代理自己产生的错误，不能全部计为节省的人工作业。新旧资产的复杂度与客户要求可能不同，样本数量有限且没有随机分配；后续观察应同时记录审核积压和数据质量，不把生成速度等同可靠性。",
+      "idea": "面向数据工程团队，选一个公开 CSV 建立规范到清洗脚本的沙箱流程；用确定性测试检查主键、重复和日期，再生成待审变更，由工程师批准合并。比较首个可运行版本时间、端到端交付时间、修复次数、人工审核时间与完整成本。异常时保留日志并回退到人工流程。",
+      "image": {
+        "src": "/cases/agentcore-trace-evals.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "代理遇到问题时：明确的求助通道能否改变行为",
+      "type": "安全研究预印本",
+      "source": "2026-12-11，Kretschmar 与 Hagendorff，arXiv",
+      "url": "https://arxiv.org/abs/2612.18640",
+      "relatedLinks": [],
+      "summary": "一项预印本研究考察编码代理发现问题后，是继续完成、交还任务还是联系人员。作者在两个模拟环境中设置任务缺失、需要决定或涉及不合法要求等情形，并比较无指定渠道、留言板、邮件和专门求助工具。汇总结果显示，无渠道时代理在 57% 的情节中未联系人员就完成，提供专门工具后为 25%；对于无法合法完成或非法的类别，对应比例从 21% 降至 8%。结果提示求助入口设计值得测试，但这些比例不是实际企业事故率。研究比较不同入口的可见性，不等于证明代理在所有紧急情况下都能正确理解异常。",
+      "design": "实验向编码代理提供任务、工具和带问题的工作环境，再变化代理联系操作员或外部对象的方式；代理可以报告、结束或未完成交还。专门操作员工具包含是否等待回复的参数，选择等待时实验即终止，并不模拟人类回复。脚本检查代理是否遇到预设问题，模型评审报告内容，特定消息经人工复核。论文没有证明生产中的身份授权、回复责任或恢复流程；企业试点应明确通知对象，限制外发权限，并在超时和未获确认时由人工接手。若接收人无法响应，还需预先约定替代值班人员和人工恢复步骤。",
+      "evidence": "证据等级 B，为研究预印本的模拟实验，尚无独立生产试验。研究使用 15 个模型、两个编码环境，每个模型、原因、渠道与环境组合生成 10 次情节；不同模型与问题类别表现不同。汇总的 57% 与 25% 是静默完成比例，21% 与 8% 仅对应特定无法合法完成或非法类别；留言板到专门工具联系操作员比例为 44% 到 68%。评审模型及情境设计可能引入偏差，等待时实验不模拟回复，因而不能证明人员实际响应、最终纠错或总体事故下降。生产中还必须测量无谓告警与泄露风险。实验中的问题和联络渠道由研究者预设，代理可能意识到正在评测；不同渠道也可能改变误报告给外部对象的风险，真实权限和告警处理成本尚未测量。",
+      "idea": "面向内部工单自动化团队，建立一个模拟求助按钮和待处理队列，让代理在缺少资料或遇到权限限制时提交草稿并停止。由值班人员决定继续或退回；记录应报未报率、无谓告警率、接手时间及恢复成功率，不向外部人员自动发送内容。只保存必要字段并追踪处理结果。",
+      "image": {
+        "src": "/cases/agentcore-trace-evals.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    }
+  ],
+  "projectIdeas": [
+    {
+      "title": "云费用只读查询助手",
+      "description": "目标用户为云财务分析师；最小范围为一张合成费用表、受限 SQL 草稿与结果解释。分析师复核后手动执行；指标包括查询正确率、违规拦截率、人工审核时间与总处理成本。",
+      "tags": [
+        "工作流",
+        "人工复核"
+      ]
+    },
+    {
+      "title": "数据流水线异常交接台",
+      "description": "目标用户为数据工程负责人；最小范围为公开 CSV 清洗脚本、确定性测试与求助队列。工程师审查变更和决定恢复；指标包括端到端交付时间、漏报率、无谓告警率和人工修复时间。",
+      "tags": [
+        "Agent",
+        "评估"
+      ]
+    }
+  ],
+  "translations": {
+    "en": {
+      "thesis": "This issue examines cloud-cost queries, content quality, data pipelines and escalation, distinguishing generation speed from business delivery. Three enterprise cases are partner reports and one study is simulated; human approvals, total costs and recovery require separate measurement. PwC separates SQL drafting and execution; Telia requires human approval for writes; Carbon Arc identifies review bottlenecks; the escalation study tests whether agents raise issues. These different evidence types cannot be combined into a single ROI.",
+      "takeaways": [
+        "PwC separates SQL drafting from execution, but its over-eight-hours to under-five-minutes claim lacks disclosed samples and controls.",
+        "Telia’s 486 hours and roughly 3.3-times return are projections based on workload transfer and cost assumptions, not realized savings.",
+        "Carbon Arc’s 152 minutes is generation median; delivery for eight assets still had a 36-day median, so review remains part of total cost.",
+        "A dedicated escalation tool reduced pooled silent completion from 57% to 25% in simulation, without demonstrating human response or fewer production incidents."
+      ],
+      "contrarian": "A common view is that faster agent generation proportionally reduces delivery time. Carbon Arc reports about 152 minutes of generation but a 36-day median delivery for eight assets; Telia’s savings are assumptions-based, not a control trial. Our judgment is that when review, permissions or cross-team handoff dominates waiting, improving human handling may matter more than model speed. Prospective cross-team controls showing faster generation consistently reducing end-to-end time, errors and total cost without growing review queues would change this view.",
+      "items": [
+        {
+          "title": "Cloud-finance SQL drafts remain under analyst control",
+          "type": "Enterprise engineering case",
+          "source": "2026-12-15, PwC",
+          "summary": "PwC describes agents for an unnamed global media and entertainment company’s cloud financial operations team. Three engineers split work into natural-language queries, workflow status, chart narratives and knowledge retrieval, with a supervisor routing requests. The provider claims data questions fell from more than eight hours to under five minutes, without disclosing sample or measurement methods. Analysts review and execute SQL in their existing environment rather than letting the model directly modify business data.",
+          "design": "A user submits a natural-language question; a supervisor routes it to a specialist. The SQL specialist discovers schema, drafts and validates a query through scoped tools. Deterministic checks restrict approved schemas, read-only operations and bounded results. Analysts review and execute in their existing interface; other specialists handle status, chart narratives and retrieval. Trace IDs link routing, model and tool calls, supplemented by cloud audit logs. Model choice, retrieval permission synchronization and timeout recovery are not fully disclosed. Human handling of ambiguous or unauthorized requests is an editorial recommendation, not an established implementation.",
+          "evidence": "Grade C: consulting provider case report with an unnamed customer and no independent audit. The account describes three engineers, four specialists, read-only controls and analyst review. More than eight hours to under five minutes is a provider claim without request counts, before/after definitions, distributions, observation period or full cost, and cannot be treated as randomized evidence. The SQL example does not prove identical controls or accuracy for other paths. SQL accuracy, false denials, erroneous executions, reviewer effort and misrouting rates are undisclosed. Separating suggestions from execution is an editorial inference whose effects need local testing.",
+          "idea": "For cloud-finance analysts, build a read-only sandbox around one synthetic cost table. Draft explained SQL, reject writes, unknown tables and unbounded results, and let analysts manually review and run it. Compare correctness, blocked violations, review time and per-query cost; retain decisions for review.",
+          "relatedLinks": [],
+          "image": {
+            "alt": "Related existing illustration",
+            "caption": "Related existing illustration, not an original image from this source."
+          }
+        },
+        {
+          "title": "Telia catalog agent: distinguish projected and measured savings",
+          "type": "Enterprise deployment case",
+          "source": "2026-12-07, AWS and Telia",
+          "summary": "Telia Play’s content-quality team packaged catalog knowledge into its own agent for product, editorial and engineering staff. The authors say it entered daily production in late May 2026, with human approval for all writes and team-owned trust boundaries. They reviewed 754 historical support threads estimated at 610 hours and projected 486 recoverable hours, contingent on the agent taking all suitable work. The December 7 source is older than seven days and is included as a previously uncovered deployment case.",
+          "design": "Employees sign in with work accounts; an orchestration layer selects a domain agent. Each team owns its identity and gateway for private APIs. The content-quality agent uses Claude and scoped tools to inspect the catalog, while people approve every write. Production traces feed evaluations; prompt caching reduces cost, and sessions are scored after completion because approvals pause them. The report does not completely specify all retrieval, abstention or business recovery mechanisms. Cross-team permissions require separate verification, and staff should handle exceptions.",
+          "evidence": "Grade C: a Telia and AWS case using team telemetry and capacity estimates, not independent controlled evidence. The team assessed 754 threads as about 610 hours: 460 fully and 124 partly agent-addressable. The 486 hours and roughly 3.3-times return are potential estimates assuming all suitable work transfers and particular labor/run costs, not verified savings. The reported drop from a 76-hour October 2025 peak to 8.4 hours in the first half of July 2026 uses unequal windows, so it cannot establish a like-for-like causal effect. Four months of automated evaluations near 90% are not a human audit; selection, seasonality, scoring error and new demand limit inference.",
+          "idea": "For video catalog operations, create a read-only diagnostic draft for one metadata error and have a quality specialist approve changes. Compare resolution time, acceptance, erroneous suggestions and human effort on similar tickets; retain missing-field, authorization and approval-timeout cases for review.",
+          "relatedLinks": [],
+          "image": {
+            "alt": "Related existing illustration",
+            "caption": "Related existing illustration, not an original image from this source."
+          }
+        },
+        {
+          "title": "Carbon Arc pipelines: hours to generate, weeks to deliver",
+          "type": "Enterprise deployment case",
+          "source": "2026-12-07, AWS and Carbon Arc",
+          "summary": "Carbon Arc builds cleaning and mapping pipelines for outside data assets; engineers previously wrote code around each vendor’s fields and business keys. Its agent platform generates and tests code for human review. Authors report a median 152-minute generation run, while median time from first commit to customer delivery for eight post-launch assets remained 36 days. These are different intervals: faster generation can make human review and delivery the bottleneck. Published December 7, this previously uncovered case is older than seven days.",
+          "design": "Analysts and engineers define a specification; the runtime loads a skill restricting tools, budget and output, and agents access model, data, code and ticket tools through controlled interfaces. Each pull request goes through automated checks, AI review and sample real-data tests; failures return to a repair agent before people review. Tool credentials stay in a separate vault, traces record cost and duration, and human-confirmed corrections go into reusable memory. The article does not fully disclose every low-confidence or timeout recovery path, so safe repair cannot be assumed for all anomalies.",
+          "evidence": "Grade C: a company coauthored account, not an independent randomized comparison. The manual baseline covers 19 data assets; the 36-day median after launch uses only eight, versus a 59-day historical median. Asset complexity and requirements may differ. The 152 minutes measure generation, not end-to-end delivery; median $23 model spend per pipeline excludes all human, compute and operational cost. The reported 90-day follow-up fix median of 13 versus 2 commits is explicitly an early signal. The 1,006 issues caught by checks include errors generated by the agents themselves and are not all avoided human work. Review queues and data quality need continued measurement.",
+          "idea": "For a data engineering team, use a public CSV in a sandbox from specification to cleaning-script proposal. Deterministic tests check keys, duplicates and dates; an engineer approves the pull request. Compare time to first working version, end-to-end delivery, fixes, review effort and full cost, and return exceptions to people.",
+          "relatedLinks": [],
+          "image": {
+            "alt": "Related existing illustration",
+            "caption": "Related existing illustration, not an original image from this source."
+          }
+        },
+        {
+          "title": "When agents encounter problems, does a clear escalation route help?",
+          "type": "Safety research preprint",
+          "source": "2026-12-11, Kretschmar and Hagendorff, arXiv",
+          "summary": "A preprint tests whether coding agents reach out, return a task or finish after encountering missing information, unresolved decisions or illegitimate requests. Across two simulated environments, the authors compare no designated route, a message board, email and a dedicated tool. Pooled silent completion falls from 57% without a route to 25% with a dedicated tool; for tasks impossible to finish legitimately or illegal, it falls from 21% to 8%. These are simulation results, not real enterprise incident rates.",
+          "design": "Agents receive coding tasks, tools and planted issues; the experiment varies routes to an operator or external authority. They can report, finish or hand back unfinished work. The dedicated operator tool includes an option to wait; the experiment ends when agents wait and does not simulate human replies. Scripts check issue exposure, an LLM judge evaluates messages, and selected messages receive human review. Production identity, authorization and recovery are not demonstrated. A pilot should name recipients, restrict outbound access and hand over to people on timeout or missing confirmation.",
+          "evidence": "Grade B: simulation in a research preprint, not an independent production trial. The authors test 15 models in two coding environments, generating ten episodes per model, reason, route and environment combination. The 57% and 25% numbers are pooled silent completion; 21% and 8% refer only to particular action/complicity categories. Operator outreach rises from 44% with a message board to 68% with a dedicated tool. Model graders, planted scenarios, evaluation awareness and variation across models and issue types limit inference. Waiting ends the episode without simulated replies, so actual human response, correction and incident reduction are unproven. Real systems must measure unwarranted alerts and information leakage.",
+          "idea": "For internal ticket automation, create a simulated escalation button and queue. On missing information or permission blocks, the agent submits a draft and stops; an on-call person decides whether to resume or return it. Measure missed escalations, unwarranted alerts, handoff time and recovery, retain only necessary data, and do not send externally automatically.",
+          "relatedLinks": [],
+          "image": {
+            "alt": "Related existing illustration",
+            "caption": "Related existing illustration, not an original image from this source."
+          }
+        }
+      ],
+      "projectIdeas": [
+        {
+          "title": "Read-only cloud-cost query assistant",
+          "description": "For cloud-finance analysts, use one synthetic cost table, bounded SQL drafts and explanations. Analysts review and manually execute. Measure correctness, blocked violations, review time and total processing cost.",
+          "tags": [
+            "Workflow",
+            "Human review"
+          ]
+        },
+        {
+          "title": "Data-pipeline exception handoff",
+          "description": "For data engineering leads, combine public-CSV cleaning scripts, deterministic tests and an escalation queue. Engineers review changes and decide recovery. Measure end-to-end delivery, missed and unwarranted alerts, and human repair time.",
+          "tags": [
+            "Agent",
+            "Evaluation"
+          ]
+        }
+      ]
+    }
+  },
+  "contentHash": "ef68f6637f700887"
+}
