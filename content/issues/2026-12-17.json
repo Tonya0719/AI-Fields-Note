@@ -1,0 +1,199 @@
+{
+  "issue": "ISSUE 113",
+  "date": "2026.12.17",
+  "thesis": "本期从银行开户、代理决策评估、内容防护和托管执行切入，观察代理进入企业流程时哪些责任仍由人和规则承担。三篇为厂商工程与产品说明，一篇为研究预印本；预期收益、离线测试和真实生产效果不能混为一谈。\n\n银行开户案例展示人工审批与状态对账；AS1Bench 隔离局部决策但不测试闭环；内容防护说明流式输出的不可撤回边界；托管代理则提醒执行环境仍需最小权限。四者共同支持在具体工作流中分别验证权限、检测、人工交接和业务结果，但不能合并为一个成功率。",
+  "takeaways": [
+    "银行开户新网点与新实体从五至七周降至两至三周是作者预期，并非已证实的生产对照结果。",
+    "AS1Bench 包含 15,696 条题目，固定状态的局部决策准确率不能直接预测代理闭环完成率。",
+    "AWS 的流式中断无法撤回已发送内容；高敏感流程仍须权衡完整检查带来的延迟与误拦。",
+    "托管代理循环不自动限制执行器中的命令；文件、网络和凭证仍须由部署方按最小权限配置。"
+  ],
+  "contrarian": "主流观点可能认为代理基础设施越托管，系统就越安全。来源事实是托管执行器本身不限制命令，流式中断也不能撤回已发送内容；编辑判断是当企业缺少权限治理或误把内容检测当授权时，托管便利未必降低风险。若独立、真实工作流对照在相同权限与工作量下显示事故率和完整成本持续下降，应修正这一判断。",
+  "items": [
+    {
+      "title": "银行开户的人工审批与状态对账",
+      "type": "企业工程案例",
+      "source": "2026-12-15，Amazon Finance Technology / AWS",
+      "url": "https://aws.amazon.com/blogs/machine-learning/build-human-in-the-loop-multi-agent-workflows-with-amazon-bedrock-agentcore/",
+      "relatedLinks": [],
+      "summary": "Amazon Finance Technology 描述为资金团队设计的银行账户开立流程：不同银行、国家与法人实体所需文件和字段不同，人工需要跨多个系统找资料、填写表格、解释银行邮件并追踪补件。团队将变化较大的任务交给五个专门代理，让确定性代码负责路由和状态推进。提交银行材料及更新账户记录仍须财务人员批准。作者预计新网点和新法人实体的处理周期从五至七周降到两至三周；这是预期，不应视为已实测收益。对于需要等待外部机构数天乃至数周的业务，如何保留任务状态并安全恢复比一次生成速度更值得关注。",
+      "design": "经批准的开户请求通过 API Gateway 进入校验函数，事件总线分发请求、文档事件及银行回复；DynamoDB 保存工作流与逐项任务，队列和路由函数唤起相应代理。代理使用 Claude 和受保护的工具读取银行知识、定位文档及整理回复，规则代码处理固定路由和最终文件组装。代理只写任务结果，对账器检查当前与目标状态，决定前进、等待或退回；银行要求补件时可重新创建任务。财务人员批准对银行提交材料和更新账户记录；回复意图不清时转人工。代理与网关之间使用 IAM 角色，个人信息过滤适用于模型调用。原文未充分披露各种超时、故障及恢复服务等级。",
+      "evidence": "证据等级 C：Amazon 员工介绍自己参与构建的工作流，属于一手工程描述和供应商关联自报，未见独立生产审计。来源称开户可能需要二十余份文件及至少五组利益相关方；新网点和新法人实体由五至七周缩短为两至三周、既有网点和实体由三至四周缩短为一至两周，均表述为预期，不能当作已验证前后对照。文中还称引入银行知识后表单准确率由约 30% 升至超过 90%，但未给样本量、字段分布、抽样方式和人工复核成本，不能推算其他银行的效果。编辑判断是明确划分审批、确定性流程与可变任务有利于复核；实际漏件率、权限误配、处理成本、等待时间和人工工作量仍需独立测量。",
+      "idea": "面向企业财务运营人员，选一家模拟银行和一种开户请求，建立文件清单、状态记录与回复分类草稿；用规则推进状态，缺件或意图不清交人工，提交材料前必须批准。以人工流程为基线记录缺件率、人工处理时间、待审批时长与错误退回次数，不连接真实银行或存放真实账户资料。",
+      "image": {
+        "src": "/cases/agentcore-trace-evals.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "AS1Bench 的局部决策测量",
+      "type": "研究预印本",
+      "source": "2026-12-14，腾讯研究人员",
+      "url": "https://arxiv.org/abs/2612.22634",
+      "relatedLinks": [
+        {
+          "label": "数据集",
+          "url": "https://huggingface.co/datasets/tencent/AS1Bench"
+        }
+      ],
+      "summary": "代理在一个任务中会反复判断是否检索、调用什么工具、如何评估结果和定位失败。AS1Bench 将这些离散决策拆成统一的分类、二元判断或等级评分任务，试图定位端到端分数无法解释的薄弱环节。基准涵盖记忆、相关性、技能、规则、安全、轨迹评分、评分标准与回答质量八个领域。作者比较开放权重与商业决策模型，发现长轨迹完成验证和多步失败定位仍然困难。它适合为代理的某一决策环节设计离线测试，而不是直接预测完整业务流程的成功率。",
+      "design": "输入是固定任务状态、候选选项或评分标准，而不是一个可自由操作真实系统的代理会话；模型返回选择、是非或序数评分，再与参考标签精确匹配。题目来自既有基准改编、程序规则生成，以及代理轨迹和开放环境运行记录。对于部分无原始标签的题目，研究者用两个前沿模型一致判断进行筛选；系统不包含真实业务身份与写入权限，也未模拟人类批准。该协议不执行失败恢复或生产任务，人工审核及异常处理是企业试点需要另行补充的设计，而非论文证明已实现的功能。",
+      "evidence": "证据等级 B：研究预印本，尚非独立生产对照。数据集有 15,696 条题目、80 个任务、八个领域；作者测试 18 个决策模型，总体准确率 44.3% 至 76.2%，其中 17 个在代理原生题目上低于改编题目。四个相同参数规模下，最强专用决策模型比对应直接输出 Qwen 评审高 6.0 至 8.3 个百分点。领域样本很不均衡，参考标签来源不同；公开数据和轨迹可能造成训练污染，双模型一致筛选也可能带入共同偏差。固定状态的局部准确率不能证明端到端成功、稳定性或部署成本；延迟也不可跨不同服务基础设施直接比较。",
+      "idea": "面向内部自动化团队，抽取 100 条经人工标注的工单轨迹，先做工具选择与完成状态判断两个离线分类任务；保留错误样本，让负责人复核分歧。测量按类别准确率、漏判率、每百条人工审核耗时及模型成本，再通过小范围闭环试验检查局部改进是否真正减少返工。",
+      "image": {
+        "src": "/cases/agentcore-trace-evals.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "策略先检查完整回复还是中途打断",
+      "type": "产品公告",
+      "source": "2026-12-15，AWS",
+      "url": "https://aws.amazon.com/blogs/machine-learning/introducing-support-for-new-effects-with-amazon-bedrock-guardrails-in-amazon-bedrock-agentcore-policy-authoring/",
+      "relatedLinks": [],
+      "summary": "AWS 介绍为代理策略加入四类内容处理动作，使团队可对模型输入、模型回复以及支持的工具输出设置遮盖或阻断。文章用零售银行争议处理助手演示：策略可在输入模型前遮盖识别出的卡号，也可在输出返回时遮盖敏感信息、等待完整回复后整体抑制，或在流式回复中检测到风险后中断。后者的重要限制是已经发送给用户的内容无法撤回。自然语言策略需要被翻译成可审阅的 Dogwood 规则，内容检测不能替代现有身份验证与操作授权。",
+      "design": "策略编写服务读取自然语言规则与网关提供的工具、动作、字段和事件模式，生成 Dogwood 策略供人员检查；运行时监视器在适用调用处执行规则，并调用 Guardrails 的内容检测。示例中的客服代理可验证身份、创建争议、查询记录及退款，模型生成面向客户的解释。输入和输出遮盖只处理检测到的敏感信息；完整抑制在放行前检查整段内容，流式中断则停止后续输出。哪些人可审批策略、检测失败如何恢复、实际延迟和覆盖范围，来源未提供完整部署细节；退款权限仍须独立约束。",
+      "evidence": "证据等级 C，材料是厂商产品公告及示范配置，不是独立安全测试。确认原文介绍 redactInput、redactOutput、suppressOutput、interruptOutput 四种动作；在中断流时已返回的文字仍对接收者可见。文章未提供敏感信息检测召回率、误拦率、攻击样本量、端到端延迟、实测成本或客户事故数据，因此不能证明部署后不会泄露信息。自然语言到策略的翻译也可能误解业务规则，应由具备授权的人员审查生成规则并验证字段路径。编辑判断是处理时机应与风险匹配：不能承受首段泄露的流程更适合先检查完整回复，但该选择仍须衡量等待时间和误拦。",
+      "idea": "面向客服安全负责人，在合成争议工单上对比先完整检查和流式中断两种回复流程；由审核员检查遮盖结果，不连接真实账户。记录敏感字段漏出率、误拦率、首字延迟、整段响应时长和人工复核时间，并对策略变更保留版本与回滚记录。",
+      "image": {
+        "src": "/cases/agentcore-trace-evals.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "托管代理并不等于托管权限",
+      "type": "产品公告",
+      "source": "2026-12-11，AWS",
+      "url": "https://aws.amazon.com/blogs/machine-learning/introducing-claude-managed-agents-for-amazon-bedrock-preview/",
+      "relatedLinks": [],
+      "summary": "AWS 介绍 Claude Managed Agents for Amazon Bedrock 预览版，提供代理循环、会话状态和进度事件，目标是减少团队自建长时任务运行基础设施的工作。应用发出任务后，服务调用模型决定下一步，并将工具请求送往客户控制环境中的执行器；应用可以观察进度并中断运行。关键边界在于托管服务处理模型循环，并不自动限制执行器里的命令能力。用户仍需为工作场景限制可见文件、网络和凭证，并明确何时允许代理操作业务系统。",
+      "design": "应用通过 AWS 身份签名请求启动会话，代理配置指定模型、指令及工具；服务保存会话历史，按事件流返回工具调用与答复。工具执行器可运行在客户账户的 AgentCore runtime 或用户自管计算环境；每个会话使用隔离容器时由服务启动，执行器向服务发起连接并执行工具。IAM 角色控制模型调用和资源访问，自定义工具由应用执行并回传结果，网关工具使用代理角色。来源称会话可中断，但没有给出覆盖所有异常的业务恢复方案；生产人工审批与回滚需要使用方自行设计。",
+      "evidence": "证据等级 C，AWS 产品预览说明，可确认架构、角色及工具执行器边界，但没有独立评测或生产对照。文章明确提醒工具执行器以其系统用户身份运行命令，执行器本身不限制命令能做什么；因此容器存在不等于最小权限已配置完成。预览版能力与适用区域可能变化，应以部署时文档核实。文章未提供任务成功率、执行器逃逸测试、误调用率、恢复时间、成本对照及样本量，不能据此认定托管版本更安全或更便宜。编辑推断是托管循环能减少部分基础设施维护，但节省的人力和新引入的运营成本需按实际任务测量。",
+      "idea": "面向内部知识运营团队，搭建只读文件问答沙箱，为一次会话分配单独目录与受限身份，禁止写入生产系统和外网访问。让运营人员核验引用与结果并有权中断；比较部署准备时间、越权测试拦截率、异常恢复时间和单次任务完整成本。",
+      "image": {
+        "src": "/cases/agentcore-trace-evals.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    }
+  ],
+  "projectIdeas": [
+    {
+      "title": "模拟银行开户审批台",
+      "description": "目标用户为企业财务运营人员；最小范围覆盖一家模拟银行的资料清单、状态对账与补件草稿。提交材料前由财务人员审批；指标为缺件率、人工处理时间、待审批时长与错误退回次数。",
+      "tags": [
+        "工作流",
+        "人工复核"
+      ]
+    },
+    {
+      "title": "客服敏感信息输出检查台",
+      "description": "目标用户为客服安全负责人；最小范围是在合成争议工单上比较完整回复检查和流式中断。审核员检查遮盖与误拦；指标为漏出率、误拦率、首字延迟和人工复核时间。",
+      "tags": [
+        "安全",
+        "评估"
+      ]
+    }
+  ],
+  "translations": {
+    "en": {
+      "thesis": "This issue examines bank-account opening, agent decision evaluation, content safeguards and managed execution. Three sources are vendor engineering or product descriptions and one is a research preprint: projected benefits, offline tests and measured production outcomes are not interchangeable. The bank case shows human approvals and state reconciliation; AS1Bench isolates local decisions but does not test closed-loop success; content safeguards expose the limits of stream interruption; managed agents still need least privilege. Together they support separate tests for permissions, detection, human handoffs and business outcomes, not a combined success rate.",
+      "takeaways": [
+        "For new branches and entities, the reduction from five to seven weeks to two to three weeks is a projection, not a proven production comparison.",
+        "AS1Bench contains 15,696 items; fixed-state local decision accuracy does not directly predict closed-loop completion.",
+        "Stream interruption cannot retract content already sent, so sensitive workflows must weigh full-response inspection against latency and false blocks.",
+        "A managed agent loop does not itself restrict runner commands; operators must configure files, network and credentials with least privilege."
+      ],
+      "contrarian": "The mainstream view may be that more managed agent infrastructure is automatically safer. The sources say the managed runner itself does not restrict commands, and stream interruption cannot retract text already delivered. Editorial judgment: where permission governance is weak or content checks are mistaken for authorization, managed convenience need not reduce risk. Independent real-workflow comparisons showing sustained reductions in incidents and total costs under the same permissions and workload would warrant revising this judgment.",
+      "items": [
+        {
+          "title": "Bank-account opening: human approvals and state reconciliation",
+          "type": "Enterprise engineering case",
+          "source": "15 December 2026, Amazon Finance Technology / AWS",
+          "summary": "Amazon Finance Technology describes a bank-account opening workflow for Treasury. Required documents and fields vary by bank, country and legal entity, forcing staff to locate materials across systems, complete forms, interpret bank emails and track missing documents. Five specialist agents handle variable tasks while deterministic code routes work and advances checkpoints. People must approve bank submissions and updates to the account system. Authors expect new-branch and new-entity processing to fall from five to seven weeks to two to three weeks; this is a projection, not a measured outcome. For processes waiting days or weeks on external parties, durable state and safe recovery matter more than a single generation time.",
+          "design": "An approved request enters API Gateway and a validation function; an event bus routes requests, document events and bank replies. DynamoDB holds the workflow and individual tasks, while queues and routing functions invoke specialist agents. Agents use Claude and protected tools to read bank knowledge, locate documents and interpret replies; deterministic code handles fixed routing and final document assembly. Agents write task results, while a reconciler compares current and desired state to advance, wait or return to a prior checkpoint. Treasury approves bank submissions and account-record updates, and handles unclear replies. IAM roles protect agent-to-gateway access; personal-information filters apply to model calls. The article does not fully specify all timeout, failure and recovery service levels.",
+          "evidence": "Evidence grade C: Amazon employees describe a workflow they helped build; this is first-hand engineering information and an affiliated report, not an independent production audit. The article says account opening may require more than 20 documents and at least five stakeholder groups. The projected decrease from five to seven weeks to two to three weeks for a new branch and entity, and from three to four weeks to one to two weeks for an existing branch and entity, are expectations rather than demonstrated before-and-after comparisons. Authors also report form accuracy rising from roughly 30% to above 90% after adding bank knowledge, without sample size, field distribution, sampling method or review cost. Any benefit of separating approvals, deterministic routing and variable agent tasks is editorial inference; missing-document rates, access errors, cost, wait time and human workload require independent measurement.",
+          "idea": "For enterprise Treasury operations, build a sandbox for one simulated bank and one account-opening request, with a document checklist, state records and draft reply classification. Rules advance checkpoints; missing documents or unclear replies go to a person, who must approve submission. Compare missing-document rates, human handling time, approval wait and returns against the manual baseline; do not connect a real bank or store real account data.",
+          "image": {
+            "src": "/cases/agentcore-trace-evals.png",
+            "alt": "Related existing illustration",
+            "caption": "Related existing illustration; not an original image from this source."
+          },
+          "relatedLinks": []
+        },
+        {
+          "title": "AS1Bench: measuring local agent decisions",
+          "type": "Research preprint",
+          "source": "14 December 2026, Tencent researchers",
+          "summary": "An agent repeatedly decides whether to retrieve, which tools to use, how to grade outputs and where a failure occurred. AS1Bench converts such local decisions into categorical selection, binary judgment and ordinal scoring tasks, seeking bottlenecks hidden by an end-to-end score. It spans memory, relevance, skill, rules, safety, trace scoring, rubrics and response quality. Comparing open-weight and proprietary decision models, the authors find particular difficulty verifying long trajectories and locating multistep failures. It can inform an offline test of one decision component, but does not directly predict complete business-workflow success.",
+          "design": "Inputs are fixed task states, choices or scoring rules, not an agent session that freely operates a real system. A model returns a choice, yes/no decision or ordinal score, which is exact-matched to a reference. Items are adapted from existing benchmarks, produced by programmatic rules, or extracted from agent traces and open-environment rollouts. Two frontier models unanimously screen some items without original labels. The benchmark does not supply real business identities or write permissions, and does not execute failure recovery or production tasks. Human review and exception handling would have to be separately designed for a business pilot.",
+          "evidence": "Evidence grade B: a research preprint, not an independent production trial. It contains 15,696 items, 80 tasks and eight domains. The authors test 18 decision models with aggregate accuracy from 44.3% to 76.2%; 17 score lower on agent-native than adapted items. Across four matched parameter scales, the strongest dedicated decision model beats the corresponding direct-output Qwen judge by 6.0–8.3 percentage points. Domains are unevenly sized, reference labels have different origins, public data and traces may cause contamination, and dual-model consensus can preserve shared bias. Fixed-state accuracy does not prove closed-loop success, stability or deployment cost; latency cannot be directly compared across different serving infrastructures.",
+          "idea": "For an internal automation team, collect 100 human-labelled ticket traces and first test tool selection and completion-state classification offline. Have an owner review disagreements and retain failures. Measure class-level accuracy, missed detections, human review time per 100 items and model cost, then use a limited closed-loop trial to see whether local improvements reduce rework.",
+          "image": {
+            "src": "/cases/agentcore-trace-evals.png",
+            "alt": "Related existing illustration",
+            "caption": "Related existing illustration; not an original image from this source."
+          },
+          "relatedLinks": [
+            {
+              "label": "Dataset",
+              "url": "https://huggingface.co/datasets/tencent/AS1Bench"
+            }
+          ]
+        },
+        {
+          "title": "Policy controls: inspect a full response or interrupt a stream",
+          "type": "Product announcement",
+          "source": "15 December 2026, AWS",
+          "summary": "AWS describes four policy effects for masking or blocking content in supported model inputs, model outputs and tool responses. A retail-bank dispute assistant illustrates masking detected card numbers before model inference, masking sensitive content in a response, withholding a full response after inspection, or interrupting a response stream on detection. A crucial limitation is that content already sent cannot be recalled. Natural-language rules are translated into Dogwood policies for review; content detection does not replace identity checks or action authorization.",
+          "design": "A policy-authoring service receives natural-language rules plus tool, action, field and event schemas from the gateway, generating Dogwood policies for people to inspect. A runtime monitor enforces applicable rules and uses Guardrails content checks. In the example, a service agent verifies identity, files disputes, retrieves records and issues refunds, while a model drafts customer-facing explanations. Redaction masks detected sensitive information; suppression checks the complete response before release; interruption stops the remainder of a stream. The article does not fully disclose policy-approval roles, recovery from detection failures, actual latency or deployment coverage; refund authority must be independently constrained.",
+          "evidence": "Evidence grade C: a vendor product announcement and example configuration, not an independent safety test. The article describes redactInput, redactOutput, suppressOutput and interruptOutput, and confirms that already-returned text remains visible after stream interruption. It does not report sensitive-information recall, false-positive rates, attack sample size, end-to-end latency, measured costs or customer incidents, so it cannot prove that deployment prevents leakage. Natural-language policy translation can misinterpret a rule; authorized staff should review generated policies and field paths. Editorial inference: when even an initial leak is unacceptable, inspecting the complete response may be preferable, subject to measured latency and false blocks.",
+          "idea": "For a customer-support safety owner, compare complete-response inspection and stream interruption using synthetic dispute cases. A reviewer checks masking results; do not connect real accounts. Measure sensitive-field leakage, false blocks, time to first token, total response time and human-review time, retaining policy versions and rollback records.",
+          "image": {
+            "src": "/cases/agentcore-trace-evals.png",
+            "alt": "Related existing illustration",
+            "caption": "Related existing illustration; not an original image from this source."
+          },
+          "relatedLinks": []
+        },
+        {
+          "title": "Managed agents do not mean managed permissions",
+          "type": "Product announcement",
+          "source": "11 December 2026, AWS",
+          "summary": "AWS describes the preview of Claude Managed Agents for Amazon Bedrock, providing an agent loop, session state and progress events to reduce infrastructure work for long-running tasks. An application submits a task; the service asks a model for the next step and forwards tool requests to a runner in a customer-controlled environment. Applications can observe progress and interrupt execution. The key boundary is that a managed loop does not automatically restrict what commands the runner can execute. Operators must still restrict available files, network access and credentials and decide which business actions an agent may take.",
+          "design": "An application signs AWS requests to start a session; agent configuration specifies model, instructions and tools. The service retains session history and streams tool calls and replies as events. The runner can live in AgentCore runtime within the customer account or on self-managed compute; when isolated containers are used, the service starts one per session and the runner connects out to receive work. IAM roles govern model and resource access; the application runs custom tools and returns results, while gateway tools use the agent role. The service supports interruption, but the article does not establish a business recovery process for all failures. Production approvals and rollback remain the implementer’s responsibility.",
+          "evidence": "Evidence grade C: an AWS preview announcement that describes architecture, roles and the runner boundary, without independent testing or a production comparison. AWS explicitly says commands run as the runner’s operating-system user and the runner itself does not restrict what commands can do; a container alone therefore does not establish least privilege. Preview capabilities and availability may change, so deployment-time documentation matters. The article provides no task success rate, sandbox-escape tests, tool misuse rate, recovery time, comparative costs or sample size; it cannot establish that the managed option is safer or cheaper. Reduced infrastructure maintenance is an editorial inference that requires measurement against operational costs.",
+          "idea": "For an internal knowledge-operations team, build a read-only file-question-answering sandbox with a separate directory and restricted identity per session; prohibit production writes and external network access. An operator checks citations and results and can interrupt execution. Compare setup time, blocked unauthorized actions, recovery time and full cost per task.",
+          "image": {
+            "src": "/cases/agentcore-trace-evals.png",
+            "alt": "Related existing illustration",
+            "caption": "Related existing illustration; not an original image from this source."
+          },
+          "relatedLinks": []
+        }
+      ],
+      "projectIdeas": [
+        {
+          "title": "Simulated bank-account approval desk",
+          "description": "For enterprise Treasury operations, cover one simulated bank’s document checklist, state reconciliation and missing-document drafts. A Treasury reviewer approves submission. Measure missing documents, human handling time, approval wait and returns.",
+          "tags": [
+            "Workflow",
+            "Human review"
+          ]
+        },
+        {
+          "title": "Customer-support sensitive-output inspection desk",
+          "description": "For customer-support safety owners, compare complete-response inspection with stream interruption on synthetic dispute cases. A reviewer checks masking and false blocks. Measure leakage, false blocks, first-token latency and human review time.",
+          "tags": [
+            "Safety",
+            "Evaluation"
+          ]
+        }
+      ]
+    }
+  },
+  "contentHash": "aa76e2a09aef10b9"
+}
