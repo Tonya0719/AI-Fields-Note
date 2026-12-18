@@ -1,0 +1,209 @@
+{
+  "issue": "ISSUE 114",
+  "date": "2026.12.18",
+  "thesis": "本期聚焦炼厂模型运维、代理轨迹评估、跨文档问答和数据驻留。工程案例与厂商演示分别体现实际部署和设计方法；评测工具的新结果不能直接证明所有企业都能获得相同收益。判断系统是否可用，需要把人工审批、数据权限和证据质量放在模型得分旁边一起衡量。\n\nGS Caltex 案例以人工批准约束生产变更；raven-1 帮助筛选轨迹但不能保证判断正确；MMEnterprise-Bench 区分证据召回和答案质量；区域查询教程则把读取范围交给规则与身份网关。四者分别衡量不同环节，不能拼成一个统一成功率。共同方向是为每一步保留可核验依据，并独立衡量权限、误判、人工处理和完整成本。",
+  "takeaways": [
+    "GS Caltex 的 4.3 小时中位数来自十一项迁移的 git 净工作时间，不等于端到端交付或全部人工成本。",
+    "raven-1 的 77.3 分和每千条 1.14 美元是厂商内部数据与建模成本，证据片段匹配率仍只有 74.8%。",
+    "MMEnterprise-Bench 新开放数据和工具，但模拟记录显示更高检索召回并不保证正确解决版本冲突。",
+    "数据驻留演示把 SQL 构造交给规则代码，但其 API 未配置用户授权，不能直接当作合规生产系统。"
+  ],
+  "contrarian": "主流观点可能认为检索到更多资料或更便宜地评估全部轨迹，就足以提升代理可靠性。来源事实是 MMEnterprise-Bench 中更高召回不稳定转化为正确答案，raven-1 在内部测试的证据匹配率为 74.8%。编辑判断：当错误源于版本冲突、评分器偏差或权限误配时，扩大覆盖量可能只是更快地产生错误判断。若独立生产对照显示扩大检索与轨迹评估后，正确率和安全结果持续提高且人工与总成本下降，应修正这一判断。",
+  "items": [
+    {
+      "title": "炼厂模型接入：模板、代理与人工审批各司其职",
+      "type": "企业工程案例",
+      "source": "2026-12-17，GS Caltex、GS Neotek 与 AWS",
+      "url": "https://aws.amazon.com/blogs/machine-learning/agent-driven-mlops-at-gs-caltex-with-amazon-sagemaker-ai-part-2/",
+      "relatedLinks": [],
+      "summary": "韩国炼化企业 GS Caltex 的模型用于预测产品质量和产率，随着模型增多，不同项目的部署和排障给运维团队带来重复工作。GS Neotek 协助其采用标准模板、统一 Jenkins 流水线，以及基于 Claude Code 的代理处理因项目而异的问题。文章称十一项模型迁移的净工作时间中位数为 4.3 小时，过去约一周；生产部署和资源配置仍需人确认。它值得关注的不是让代理接管炼厂，而是将重复编码、变化判断与不可逆审批拆开，并用代码历史观察小范围改造。",
+      "design": "数据科学家和工艺工程师构建模型，模型代码进入标准模板和 Jenkins 流水线；问题通过 GitLab issue 记录，代理查看上下文、修改项目代码并提交变更。代理调用 Claude 模型，查询内部 AWS 资源时经 AgentCore 上的 MCP 服务器使用只读工具；资源创建和生产部署批准保留给人。确定性钩子保证必要检查不被跳过，模型逻辑或数据更改需与负责人确认。文章描述了检查和人工边界，但未完整公开低置信度停止规则、所有异常超时和回滚指标；系统的输出仍要经过原有工程流程才能用于生产。",
+      "evidence": "证据等级 C：由企业、实施方与 AWS 员工描述的工程案例，属于关联方自报，未见独立随机对照。十一项迁移按 git 工作开始提交计时、逐日累计并排除夜间，范围 1.1 至 9.8 小时，中位数 4.3 小时；原来的约一周是历史基线，任务复杂度未随机匹配。七个关闭的问题解决时间中位数约七分钟、均值 1.5 小时，样本很小且包含等待负责人确认或构建的差异。指标主要覆盖代理工作时间，不等于全部端到端交付和人工审批成本。原文承认模型性能保持、资源配置及生产审批仍需人介入；不能据此推断每家工厂或每种模型都能实现相同节省。",
+      "idea": "面向小型数据科学团队，选一个开源模型建立标准训练与部署模板，让代理只生成迁移草稿和测试报告，工程师审核后手动合并。比较首次可运行时间、人工复核分钟数、预测结果差异和错误回滚次数；不用真实工厂数据，也不赋予代理生产部署权限。",
+      "image": {
+        "src": "/cases/agentcore-trace-evals.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "轨迹评估：低成本评分也需要核查证据",
+      "type": "厂商工程博客",
+      "source": "2026-12-16，LangChain",
+      "url": "https://www.langchain.com/blog/how-we-built-raven-1-million-token-trajectories",
+      "relatedLinks": [
+        {
+          "label": "相关公告",
+          "url": "https://www.langchain.com/blog/raven-1-evaluating-agent-trajectories"
+        }
+      ],
+      "summary": "长时间运行的代理会产生大量消息和工具轨迹，人工检查全部记录可能很昂贵；LangChain 提出 raven-1，先筛选与评估问题相关的轨迹片段，再由决策模型回答多个问题并返回证据位置。厂商用内部代理轨迹比较评分与成本，报告在其测试中 raven-1 得分 77.3，每千条轨迹建模成本 1.14 美元。该方案适合辅助定位工具失败或用户不满等信号，但返回证据不代表评分一定正确。不同长度、任务分布和数据敏感性都会影响是否适合企业部署。",
+      "design": "输入为结构化代理轨迹及评估问题；小型投影模型按片段对问题相关性打分，系统在上下文预算内保留高分片段和顺序，决策模型再输出分类答案及回指原始消息的证据。多问题共享处理后的轨迹，以降低重复计算；系统支持多种消息格式。该过程是事后评估，不直接执行被评估代理的业务动作。文中未给出用户企业的身份授权或所有缺失证据的停机策略，实际试点应由受权人员检查原始片段、限制日志访问，并在低置信度或证据不足时转人工；这些属于编辑建议。",
+      "evidence": "证据等级 C：厂商内部评测而非独立验证。六个内部代理的轨迹构成 23,767 对问答，按 27 个问题的分类指标汇总；轨迹长度中位数为 72,000 tokens，第 95 百分位为 160 万。厂商报告 raven-1 为 77.3 分、每千条轨迹建模成本 1.14 美元，Opus 5.5 为 85.3 分、497 美元；基线采用不同预处理，价格按公布费率和 token 建模，不等于企业实际账单。证据片段与参考匹配率为 74.8%，说明仍有不匹配；数据来源、标签和问题由厂商选择。结果不能证明其他业务、语言或罕见失败同样可靠，亦不能用来代替人工审计。",
+      "idea": "面向企业代理运维人员，用一百条脱敏测试轨迹建立工具失败与人工接手两个标签，先按规则或小模型筛选，再由人工复核样本。记录漏报率、证据定位准确率、每千条完整成本和人工复核耗时；不把自动评分直接作为生产发布许可。",
+      "image": {
+        "src": "/cases/agentcore-trace-evals.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "多模态企业检索：本期更新数据与评测工具",
+      "type": "研究预印本与数据集更新",
+      "source": "2026-10-21 预印本；2026-12-16 发布数据集与工具，KAIST 团队",
+      "url": "https://mlv.kaist.ac.kr/MMEnterprise-Bench/",
+      "relatedLinks": [
+        {
+          "label": "论文",
+          "url": "https://arxiv.org/abs/2610.27911"
+        }
+      ],
+      "summary": "MMEnterprise-Bench 研究企业知识分散在聊天、文档和图片中、且旧版本不会自动消失时，代理如何回答跨来源和跨时间的问题。本刊十月二十四日曾介绍原始预印本；本次实质更新是十二月十六日开放数据集、评测工具和生成流程，并非把旧论文当成新研究。基准包含三十个模拟协作项目和 1,613 个问题，涉及证据推理、冲突解决与无法回答。作者发现更大的检索预算可以提高证据召回，却不总能提高答案准确率，提示团队应单独测试版本判断和拒答。",
+      "design": "系统从共享工作区检索文本、PDF 页面、幻灯片和图像，再让多模态模型依据证据回答；任务可能要求追溯某个时间点的状态，而不是默认最新内容。研究保留冲突和被后续信息取代的旧记录，并用无法回答的问题检查模型是否会编造。基准数据源于模拟项目而非企业真实身份系统，文中不证明生产环境的权限过滤、人工审批或恢复流程。企业实验应先按用户授权筛选文档，遇到来源冲突或证据不足时标注依据并交人员决定；这属于建议而非论文已验证机制。",
+      "evidence": "证据等级 B：研究预印本及开放评测资源，尚不能视作独立真实企业生产对照。数据包括 1,613 个问题，其中 1,526 个可回答、87 个不可回答；三十个模拟项目对应 7,140 条检索记录和 1,415 条视觉记录。作者测试十个开放与商业多模态模型，报告跨来源、跨时间和多图冲突依然困难；增加召回并未稳定改善答案。模拟协作记录由公开资料生成，真实组织中的权限、聊天习惯、噪声和数据泄漏风险可能不同；不可回答题目数量也限制细分结论。数据集与工具开放有助于复现，但不能证明同样分数代表真实业务收益或合规。",
+      "idea": "面向项目运营人员，制作一个包含会议纪要、时间线和旧版表格的合成知识库；针对版本冲突与证据不足各设计二十道题，让系统引用来源并允许拒答，由负责人核验。分别记录检索召回、正确版本命中、错误自信回答和人工核对时间，不接入敏感企业资料。",
+      "image": {
+        "src": "/cases/agentcore-trace-evals.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "数据驻留：把查询权限放在模型之外",
+      "type": "安全工程教程",
+      "source": "2026-12-17，AWS Security Blog",
+      "url": "https://aws.amazon.com/blogs/security/build-a-data-residency-compliant-ai-assistant-with-amazon-bedrock-agentcore/",
+      "relatedLinks": [],
+      "summary": "AWS 用合成的印度屋顶太阳能补贴数据演示自然语言查询助手，将处理提示、查询结果和模型输出的服务限制在孟买区域。系统不让模型直接编写任意 SQL，而是让模型选择固定工具和结构化参数，由代码检查白名单后生成参数化只读查询。这个例子把数据所在区域、模型调用路径与数据库权限放在同一个设计里，但示例并不等于任何企业已经满足法律要求。尤其值得注意的是，演示用 API 没有授权器，作者明确提醒不能原样用于生产。",
+      "design": "浏览器问题经区域 API 进入 Lambda 代理；模型读取会话历史并选择四个数据库工具之一，调用经 IAM 签名的 AgentCore 网关，由私有子网内的工具函数校验字段、操作符和聚合白名单。函数使用只读凭证构造参数化 SELECT，默认最多返回 100 行、上限 1,000 行，结果再交模型组织回答。区域模型调用与启动检查防止误用跨区配置；凭证存入 Secrets Manager。示例未设置用户级 API 授权，也未完整披露人工审批、超时恢复和跨区域审计验证；生产环境必须另行补齐。",
+      "evidence": "证据等级 C：厂商提供可部署教程与合成样本，不是经监管认证的生产案例。确认其设计包含区域调用、配置检查、网络隔离、已认证工具网关和区域数据路径；模型不能提交原始 SQL，数据库会话也为只读。教程明确承认示例 API 缺少授权器，静态页面交付等部分组件是全球服务；单区域处理不自动证明所有日志、用户行为、备份或下游操作均合规。文章未报告独立渗透测试、真实用户样本、错误率、审计结果或完整成本。编辑判断是结构化工具参数比放任生成 SQL 更易施加限制，但误配、提示注入导致合法工具滥用以及法律适用性仍须专门评估。",
+      "idea": "面向业务分析员，使用合成补贴数据建立单表查询助手，仅允许固定列、聚合与行数，回答附带查询参数和截断提示；负责人先审核角色与样本结果。测量越权请求拦截率、查询正确率、截断率和人工核对时间，真实上线前再加入身份验证与区域审计。",
+      "image": {
+        "src": "/cases/agentcore-trace-evals.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    }
+  ],
+  "projectIdeas": [
+    {
+      "title": "模型迁移审核台",
+      "description": "目标用户为小型数据科学团队；最小范围是一个开源模型的模板迁移草稿与测试报告。工程师审核合并；指标包括迁移时间、预测差异、复核耗时和回滚次数。",
+      "tags": [
+        "工作流",
+        "人工复核"
+      ]
+    },
+    {
+      "title": "带版本证据的只读问答",
+      "description": "目标用户为项目运营与业务分析人员；最小范围是合成文档、旧版记录和单表白名单查询。人员复核冲突与拒答；指标包括版本命中率、越权拦截率、错误自信率及核对时间。",
+      "tags": [
+        "检索",
+        "安全"
+      ]
+    }
+  ],
+  "translations": {
+    "en": {
+      "thesis": "This issue examines refinery model operations, agent-trajectory evaluation, multimodal retrieval and data residency. Vendor cases and tutorials differ from research results; projected benefits and benchmark scores do not prove identical production outcomes. GS Caltex retains human approvals; raven-1 screens traces without guaranteeing correctness; MMEnterprise-Bench separates recall from answer quality; the regional query tutorial places access constraints in rules and an identity gateway. These measure different stages and cannot be combined into one success rate. Each needs verifiable evidence and separate measures of access, errors, human work and total cost.",
+      "takeaways": [
+        "The GS Caltex 4.3-hour median covers net git working time across 11 migrations, not full delivery or all human costs.",
+        "The raven-1 77.3 score and $1.14 per thousand trajectories are vendor-internal results and modeled costs; evidence-span matching was 74.8%.",
+        "MMEnterprise-Bench released data and tools, but its simulated records show that higher retrieval recall does not guarantee correct version resolution.",
+        "The data-residency tutorial leaves SQL construction to rules, but its sample API lacks user authorization and is not a production compliance guarantee."
+      ],
+      "contrarian": "A common view is that retrieving more documents or cheaply evaluating every trajectory is enough to improve reliability. The sources show higher recall did not consistently improve MMEnterprise-Bench answers and raven-1 evidence matching was 74.8% internally. Editorial judgment: when failure arises from version conflicts, evaluator bias or misconfigured permissions, broader coverage may simply produce incorrect judgments faster. Independent production comparisons showing sustained gains in correctness and safety with lower human and total costs would challenge this judgment.",
+      "items": [
+        {
+          "title": "Refinery model onboarding: templates, agents and human approvals",
+          "type": "Enterprise engineering case",
+          "source": "17 December 2026, GS Caltex, GS Neotek and AWS",
+          "summary": "GS Caltex uses models to predict refinery quality and yield, but growing model counts created repeated deployment and troubleshooting work. GS Neotek helped standardize templates and a Jenkins pipeline, while a Claude Code agent handles project-specific issues. The authors report a 4.3-hour median net working time across 11 migrations versus roughly a week previously. People still approve production deployment and resource provisioning. The lesson is not that an agent controls a refinery, but that repetitive code, variable judgment and irreversible approval can be separated.",
+          "design": "Process engineers and data scientists build models, which enter a standard template and Jenkins pipeline. GitLab issues hold context for an agent to inspect, edit code and propose changes. The agent calls Claude and queries internal AWS resources through read-only MCP tools hosted on AgentCore. People retain provisioning and production-approval authority; deterministic hooks ensure required checks run, and model owners review logic or data changes. The article does not fully specify low-confidence stop rules, every timeout or rollback measure; outputs still traverse the established engineering workflow.",
+          "evidence": "Evidence grade C: a case reported by company, implementation-partner and AWS staff, not an independent randomized trial. Git history measures net work from the starting commit, summing days and excluding nights: 11 projects ranged from 1.1 to 9.8 hours, median 4.3; the prior week is a historical baseline without randomized matching for complexity. Seven closed issues had a roughly seven-minute median and 1.5-hour mean, a small sample affected by owner confirmation and build waits. The metric mainly captures agent working time, not all end-to-end delivery and human approval costs. Model performance, provisioning and production approval still require people, and results may not generalize.",
+          "idea": "For a small data-science team, migrate one open-source model to a standard training and deployment template. The agent drafts changes and tests; an engineer reviews and merges. Compare time to first working version, review minutes, prediction differences and rollback counts, without production plant data or agent deployment access.",
+          "relatedLinks": [],
+          "image": {
+            "src": "/cases/agentcore-trace-evals.png",
+            "alt": "Related existing illustration",
+            "caption": "Related existing illustration; not an original image from this source."
+          }
+        },
+        {
+          "title": "Trajectory evaluation: cheap scores still need evidence review",
+          "type": "Vendor engineering blog",
+          "source": "16 December 2026, LangChain",
+          "summary": "Long-running agents generate extensive message and tool histories. LangChain proposes raven-1 to select trajectory segments relevant to evaluation questions, then answer several questions and identify evidence. In its internal test the vendor reports a score of 77.3 and modeled cost of $1.14 per thousand trajectories. The approach can help locate failed tools or user frustration, but a citation does not guarantee a correct judgment. Length, task distribution and sensitivity affect suitability for an enterprise.",
+          "design": "Inputs are structured trajectories and evaluation questions. A small projection model scores chunks for relevance, retaining selected chunks in order within a context budget; a decision model returns classifications and evidence references to original messages. Multiple questions reuse processed trajectory context. This is retrospective evaluation, not an action by the agent being assessed. The article does not establish every customer access-control or missing-evidence stop policy. An enterprise pilot should restrict log access and route uncertain or unsupported judgments to authorized reviewers; this is editorial advice.",
+          "evidence": "Evidence grade C: vendor-internal evaluation, not independently verified. Traces from six internal agents provide 23,767 question-answer pairs across 27 questions; median trajectory length is 72,000 tokens and the 95th percentile 1.6 million. The vendor reports raven-1 at 77.3 and modeled $1.14 per 1,000 trajectories versus Opus 5.5 at 85.3 and $497. Baselines use different preprocessing; modeled prices and token counts are not an enterprise invoice. Returned evidence matches reference spans 74.8% of the time. Vendor-selected data, labels and questions restrict generalization to other languages, business tasks and rare failures; automatic scoring is not an audit.",
+          "idea": "For agent operations, label 100 de-identified test traces for tool failure and human handoff; use rules or a small model to screen, followed by human review. Measure missed failures, evidence-location accuracy, full cost per 1,000 traces and reviewer time. Do not make automatic scores the sole production release gate.",
+          "relatedLinks": [
+            {
+              "label": "Announcement",
+              "url": "https://www.langchain.com/blog/raven-1-evaluating-agent-trajectories"
+            }
+          ],
+          "image": {
+            "src": "/cases/agentcore-trace-evals.png",
+            "alt": "Related existing illustration",
+            "caption": "Related existing illustration; not an original image from this source."
+          }
+        },
+        {
+          "title": "Multimodal enterprise retrieval: data and evaluation tools released",
+          "type": "Research preprint and dataset update",
+          "source": "21 October 2026 preprint; dataset and tools released 16 December 2026, KAIST team",
+          "summary": "MMEnterprise-Bench studies questions across evolving chats, documents and images, where old versions remain. This briefing covered the October preprint on October 24; the substantive update is the December 16 release of the dataset, evaluation toolkit and generation pipeline, not a new paper. It contains 30 simulated collaboration projects and 1,613 questions about evidence, conflict and unanswerability. The authors report that increased retrieval budget can improve evidence recall without consistently improving answer accuracy, so version selection and abstention deserve separate testing.",
+          "design": "A retriever searches a shared workspace containing text, PDF pages, slides and images, and a multimodal model answers from the evidence. Some questions require the state at a specified time rather than the latest value. The benchmark preserves conflicting and superseded records and includes unanswerable questions to test whether models invent answers. Simulated projects do not demonstrate production identity filtering, approval or recovery. A business pilot should filter documents by user permissions and route conflicts or insufficient evidence to a person with citations; this is advice rather than a demonstrated benchmark mechanism.",
+          "evidence": "Evidence grade B: a research preprint and released evaluation resources, not an independent production trial. Its 1,613 questions include 1,526 answerable and 87 unanswerable questions across 30 simulated projects, 7,140 retrieval records and 1,415 visual records. The authors tested ten proprietary and open multimodal models and report persistent cross-source, temporal and multi-image conflicts; higher retrieval recall did not consistently improve answers. Simulations seeded from public materials differ from real organizational permissions, noise and disclosure risks, while the small unanswerable subset limits detailed claims. Open data and tooling support reproduction but do not establish business value or compliance.",
+          "idea": "For project operations, create a synthetic knowledge base of meeting notes, timelines and old spreadsheets. Ask 20 version-conflict and 20 unanswerable questions; require citations and permit abstention, with an owner reviewing results. Measure retrieval recall, correct-version selection, confident errors and human checking time without sensitive data.",
+          "relatedLinks": [
+            {
+              "label": "Paper",
+              "url": "https://arxiv.org/abs/2610.27911"
+            }
+          ],
+          "image": {
+            "src": "/cases/agentcore-trace-evals.png",
+            "alt": "Related existing illustration",
+            "caption": "Related existing illustration; not an original image from this source."
+          }
+        },
+        {
+          "title": "Data residency: constrain queries outside the model",
+          "type": "Security engineering tutorial",
+          "source": "17 December 2026, AWS Security Blog",
+          "summary": "AWS demonstrates a natural-language query assistant using synthetic Indian rooftop-solar subsidy data, keeping services that process prompts, query results and model output in the Mumbai Region. The model selects fixed tools and structured parameters rather than writing arbitrary SQL; code checks allowlists and builds parameterized read-only queries. The tutorial combines residency, inference routing and database access controls, but is not proof of legal compliance. Its example API has no user authorizer, and the authors explicitly warn against deploying it unchanged to production.",
+          "design": "A browser question reaches a regional API and Lambda agent; the model reads conversation history and chooses one of four database tools. An IAM-signed AgentCore gateway invokes a tool function in private subnets, which validates allowed fields, operators and aggregations. It uses read-only credentials to build parameterized SELECT queries, returning 100 rows by default and at most 1,000; the model then explains the result. Regional invocation and startup checks guard against cross-region configuration, and credentials are stored in Secrets Manager. The example lacks user-level API authorization and does not fully specify approval, timeout recovery or cross-region audit verification.",
+          "evidence": "Evidence grade C: a vendor tutorial with deployable code and synthetic data, not a regulator-certified production case. Its design combines regional invocation, configuration checks, network isolation, an authenticated tool gateway and a regional data path; the model cannot submit raw SQL and the database session is read-only. The authors acknowledge the sample API lacks an authorizer and that some components, including static delivery, are global. Regional processing alone does not prove all logs, backups, downstream actions or legal obligations are compliant. No independent penetration test, real-user sample, error rate, audit result or full cost is provided. Structured parameters are easier to restrict than arbitrary SQL, but misconfiguration and allowed-tool abuse still require testing.",
+          "idea": "For business analysts, build a single-table assistant using synthetic subsidy data with fixed columns, aggregations and row limits; include query parameters and truncation notice in answers. An owner reviews roles and sample outputs. Measure unauthorized-request blocking, query correctness, truncation and review time; add identity and residency audit controls before real deployment.",
+          "relatedLinks": [],
+          "image": {
+            "src": "/cases/agentcore-trace-evals.png",
+            "alt": "Related existing illustration",
+            "caption": "Related existing illustration; not an original image from this source."
+          }
+        }
+      ],
+      "projectIdeas": [
+        {
+          "title": "Model migration review desk",
+          "description": "For a small data-science team, draft template migration and test results for one open-source model. An engineer reviews and merges. Measure migration time, prediction differences, review effort and rollbacks.",
+          "tags": [
+            "Workflow",
+            "Human review"
+          ]
+        },
+        {
+          "title": "Read-only questions with version evidence",
+          "description": "For project operations and business analysts, use synthetic documents, old versions and a single allowlisted table. A person reviews conflicts and abstentions. Measure version accuracy, unauthorized-request blocking, confident errors and review time.",
+          "tags": [
+            "Retrieval",
+            "Safety"
+          ]
+        }
+      ]
+    }
+  },
+  "contentHash": "56b3b348d3c1488c"
+}
