@@ -1,0 +1,185 @@
+{
+  "issue": "ISSUE 116",
+  "date": "2026.12.20",
+  "thesis": "四组资料都在追问：生成了一份答案、设计或发布建议之后，下一位接手的人能不能核对它并继续行动？这里既有团队复盘，也有合成评测。不要把活动量、答题分数、流程目标和公司自报时长合并成同一种收益。\n\nNTT DATA 让一个没参会的人查得到决定的依据；Orbit AI 表明能看见哪些来源会改变答题结果；微软把建议和政策决定分开；Kaizen 把能继续审阅的设计放进工作发生的地方。它们共同支持一个更具体的验收问题：接手人能否在不重走全流程的情况下，找到证据、发现缺口并知道谁能确认？",
+  "takeaways": [
+    "NTT DATA 报告的是需求与基本设计阶段的活动量，计划所需四倍生产力尚未得到测量。",
+    "Orbit AI 的文档基线看不到另外两类资料；比较动态代理时，应补一个能访问同样资料的较简单基线。",
+    "微软的约二十分钟是初步建议的目标；二十四小时是政策审阅窗口，不是部署时限。",
+    "Kaizen 同时改变交接形式、设计介入时点和复核方式；不能把自报的时间变化归给代理一项。"
+  ],
+  "contrarian": "常见做法是先接更多工具，再给代理更多任务。工具不能替代明确的完成条件，也不能修补谁能确认这件事的空白。先让同一个人分别接手人工整理件和代理整理件，测其复核总时间和遗漏的关键判断。若独立试验证明增加代理步骤确实让接手更快、错误不增且维护开销可接受，再扩大范围。",
+  "projectIdeas": [
+    {
+      "title": "能独立接手的决策简报",
+      "description": "面向项目运营。用合成聊天、任务和文档生成只读草稿；比较人工模板、统一索引和代理三种路径。验收为另一人能指出最终决定、证据和缺口；记录复核时间和误判。",
+      "tags": [
+        "证据链",
+        "只读评测"
+      ]
+    },
+    {
+      "title": "有停止条件的变更检查台",
+      "description": "面向小型产品团队。用两类试用申请和一份有版本的规则表，只输出建议与审核负责人。测试规则过期和必填材料缺失；比较错误放行率、审阅成本和升级时间。",
+      "tags": [
+        "审批",
+        "发布流程"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "title": "把项目的决定变成下一位同事能接着用的记录",
+      "type": "企业团队工程复盘",
+      "source": "2026-12-15，NTT DATA TECH／吉本和真",
+      "url": "https://zenn.dev/nttdata_tech/articles/6b2aa425b54d10",
+      "relatedLinks": [],
+      "summary": "一个三十多人、横跨五个领域的团队，在开发下一代代理平台时发现，写代码或文档更快，并不会自动解决跨组传达、审阅和确认的问题。他们让成员各自使用 Claude Code 或 Codex，但共用一套资料和操作规范。要解决的不是如何多生成一份会议纪要，而是一个没参加会议的人能否从需求、决策、审阅意见和原始证据接着做下去。文章描述的是需求定义到基本设计阶段的真实团队工作，而不是一个已覆盖上线全程的系统。",
+      "design": "团队将设计文档、决定、审阅记录和规则放在共享 Git 仓库，用编号串起 Azure Boards 的条目。代理从会议转录、Teams 讨论和需求记录提出草稿，必要时把不同版本并列给人判断。正式记录、任务登记和提交须先经人工确认。脚本检查能明确判定的完成条件，缺记录的成果不能仅凭口头声明结案；设计选型和冲突取舍仍由相应负责人决定。共享状态的作用是保留依据，而不是让所有代理自动写入同一份记录。",
+      "evidence": "证据等级 C：这是团队产品经理的阶段复盘，不是独立研究。作者报告，约一个月留下 293 项决定及 127 份设计文档；一个未参加客户会议的领域负责人在次日判断了 41 项需求的取舍。这些是活动量与个案，不代表质量、发布速度或人均产能，也没有可对照的旧模式工时。作者提到计划需要约四倍生产力，但明确没有测到是否实现。试行还未覆盖后续实现及测试，不能把初期使用经验当作工程产能的长期结论。要做本地验证，应把整理输入、人工复核和维护规范的时间一并计入。",
+      "idea": "为两个小组共用的项目做一页只读决策账本：每条保留来源、采纳者、版本和未定问题。用三张刻意含有矛盾的公开样例，比较人工模板与代理草稿能否让没有参会的人指出最终决定和下一步。事实或负责人无法确认就标为待核，不替团队确认决定。",
+      "image": {
+        "src": "/cases/agentcore-trace-evals.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "跨三个工作界面找事实，先问增益来自哪里",
+      "type": "研究预印本与合成评测",
+      "source": "2026-11-14，Gupta 等，arXiv v1",
+      "url": "https://arxiv.org/abs/2611.19333",
+      "relatedLinks": [],
+      "summary": "Orbit AI 测试企业信息散落于文档、任务和聊天时，不同检索能力带来的差别。研究对比不检索的模型、只搜文档的检索增强系统、以及可以访问三类资料的代理。在同一小型合成工作区，完整的 Gemini 配置在八十道留出问题上得到 86.25% 的正确率，文档基线为 60.00%。这个结果适合提出一个实施问题：现有工具没答好，究竟是因为它看不到关键资料，还是因为它看到了却没有正确地判断？",
+      "design": "一次询问从检索开始，完整配置可通过 LangGraph 调用工作区工具，在任务状态、聊天记录和文档之间来回找所需事实。文档基线只取得最相关的两个文档片段，不能等同于可以搜全部资料的简单实现。研究把留出集分成三十二道单来源、三十二道跨来源和十六道无法回答的问题，并用明确的规则给答案计分。把同样证据交给固定查询或统一索引，再与会主动选工具的代理比较，是编辑建议，不是论文已经完成的对照。",
+      "evidence": "证据等级 B：这是以三份文档、十六条任务和十六条聊天记录为材料的预印本实验。三十二道跨来源留出题上，完整 Gemini 配置得分为 84.38%，文档基线为 40.63%；另一个本地 Llama 配置在整体留出集上只比自身文档基线高 1.88 个百分点。两种模型的部署方式和运行条件不同，不宜归因于模型大小。作者承认部分评分经过事后调整，且有一道题与系统指令中的样例相似。结果不说明大规模数据上的权限表现，也没有把检索覆盖范围的收益与动态工具选择的收益单独拆开。",
+      "idea": "用虚构工单、聊天与帮助文档做一个只读对照实验。让统一索引和工具代理使用相同资料，分别评估一条证据足够、必须跨来源以及信息不足三类问题。记录准确率、拒答、可核对引用、人工复核时间和每个合格答案的成本；简单方案够用就不加代理。",
+      "image": {
+        "src": "/cases/agentcore-trace-evals.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "发布申请可以先核对，责任不能一起交给代理",
+      "type": "企业内部实施复盘",
+      "source": "2026-12-17，Microsoft Inside Track／Julia Guthrie",
+      "url": "https://www.microsoft.com/insidetrack/blog/deployment-by-default-governance-by-design-using-ai-to-speed-up-feature-releases-at-microsoft/",
+      "relatedLinks": [],
+      "summary": "微软内部产品团队希望更早把新功能放进公司租户，用真实员工反馈改进产品。以往申请需要跨多个政策负责人沟通；新的 First Party Enablement Agent 接收提交材料，对照政策团队制定的条件，给符合条件的申请提出批准建议，把需要例外处理的项目分给相关负责人。其价值是把材料核对和政策决策拆开。约二十分钟是得到初步建议的目标，并不是公布的实际中位数，更不是功能能在二十分钟内上线。",
+      "design": "产品团队可在 Teams 中提交多份材料，代理用 Microsoft Foundry 对照规则，必要时追问。无法推荐批准时，通过基于 Dynamics 365 的系统按问题分派，政策负责人可允许、限范围、要求整改或停止。二十四小时的政策审阅窗口只适用于流程中定义的环节；符合资格、没有有效停止决定并达到运营就绪要求的请求才可能继续。需要配置租户时，还由管理员确认、执行和验证设置；政策负责人保留要求回滚的权力。",
+      "evidence": "证据等级 C：微软对自家内部流程的说明，包含运行细节和一个有用的失败记录。根据文章，早期审计发现一份产品描述含糊的请求仍被建议批准，随后增加了对描述的核对和澄清。这个例子说明收到材料不等于已满足条件，也说明流程存在事后审计。文章没有汇报代表性样本的错误放行率、从申请到真实发布的完整用时分布，也没有独立对照证明政策风险降低。审阅窗口不是上线承诺，静默也不是负责人明确同意。迁移到其他单位时，应先明确哪些条件必须由人明确确认。 也应记录人工推翻建议的比例。",
+      "idea": "为内部工具试用做一个只读申请检查台。固定一份由负责人维护的条件表，用合成申请测试缺证、材料矛盾和硬性停止三类情形。输出证据、缺口和应联系的人，不调用真实发布权限。对照人工流程记录错误放行、澄清次数和每份材料的复核耗时。",
+      "image": {
+        "src": "/cases/agentcore-trace-evals.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    },
+    {
+      "title": "交接物改成可审阅的原型与规则，而不只是截图",
+      "type": "设计团队内部实践",
+      "source": "2026-12-15，Kaizen Softworks／Pablo Manzoni",
+      "url": "https://www.kzsoftworks.com/blog/how-ai-agents-changed-our-design-workflow",
+      "relatedLinks": [],
+      "summary": "Kaizen Softworks 的设计团队把探索和交付分开：Figma 仍是探索工具，但确认后的设计与规则和代码一起保存。每个用户故事开始前，代理把旧工单、讨论、转录和代码整理为一份有上下文的短简报；产品、设计和工程不再等到最后一个节点才统一看材料。要解决的问题不是把每张设计图快速变成代码，而是接手的人能否读懂先前的取舍、核对当前产品行为，并在同一处提出修改意见。团队承认迁移初期变慢了。",
+      "design": "在实际流程中，代理通过连接读取 Slack、Jira、Confluence、转录和代码，按用户故事整理相关证据，提示不同来源间的矛盾。确认后的交接物用 HTML、设计令牌和结构化规则表达，经过代理预审后仍有设计同伴在同一分支核对。团队不按谁能改代码决定最终权力，而由对应用户故事的负责人听取意见后决定。机器可读规则如果写错也会被放大，所以可检查的来源、同伴审阅与明确负责人同样重要。",
+      "evidence": "证据等级 C：公司设计负责人自报平均交接由两周到两天，反馈由五天到五小时；文章未给任务样本量、统计周期、口径或独立复核。不过，它明确列出了同时改变的环节：设计更早参加需求梳理，资料与代码同处一地，且审查发生在同一分支。因此，不能从前后数字推断单独加一个代理就能取得同等收益，更不能把交接速度解释成发布速度。试验时应同时记录返工、审美与无障碍缺陷、设计者维护规则的时间、工程师阅读成本，以及新流程学习开销，不只量初稿生成速度。 同样不能省略失败的交接。",
+      "idea": "给一个小型网页功能做两份交接：一份截图加文字，一份同样信息的可预览页面、组件规则与三项验收标准。让同伴在不知道假设的情况下分别接手，比较第一次实施正确率、返工与设计复核时间。先做一个页面，不要求团队全面迁移工具。",
+      "image": {
+        "src": "/cases/agentcore-trace-evals.png",
+        "alt": "本刊相关既有配图",
+        "caption": "相关既有配图，非本期资料原图。"
+      }
+    }
+  ],
+  "translations": {
+    "en": {
+      "thesis": "The four sources ask whether the next person can verify and use an answer, design, or release recommendation. Activity counts, synthetic scores, service targets, and self-reported timelines are not interchangeable. NTT DATA preserves decision evidence, Orbit AI changes access to source material, Microsoft separates recommendations from policy judgments, and Kaizen puts a reviewable design where engineering works. A better acceptance test is whether a new reviewer can locate the evidence, notice what is missing, and identify who decides without repeating the original work.",
+      "takeaways": [
+        "NTT DATA reports activity during requirements and basic design, not a measured fourfold productivity gain.",
+        "Orbit AI's document baseline cannot see the two other sources. Compare dynamic routing against a simpler method that can see the same data.",
+        "Microsoft's roughly 20 minutes is a recommendation target. The 24-hour policy window is not a deployment deadline.",
+        "Kaizen changed handoff artifacts, when design joins, and how review happens. The company-reported improvement cannot be attributed to AI alone."
+      ],
+      "contrarian": "Connecting more tools and assigning more work does not define completion or accountability. Ask the same reviewers to take over a manual and assisted handoff, then measure total review time and critical omissions. Expand only if independent testing finds faster handoffs without more errors or unreasonable maintenance.",
+      "projectIdeas": [
+        {
+          "title": "Decision briefs another teammate can take over",
+          "description": "For project operations. Draft from synthetic chat, tasks and documents. Compare a manual template, a unified index and a tool-using agent. A second reviewer should locate the decision, evidence and unresolved gaps. Record review time and errors.",
+          "tags": [
+            "Evidence trail",
+            "Read-only evaluation"
+          ]
+        },
+        {
+          "title": "A change-review desk with hard stops",
+          "description": "For a small product team. Use two kinds of trial request and a versioned policy list. Return only a recommendation and reviewer. Test expired rules and missing required documents; compare false clearance, review effort and escalation time.",
+          "tags": [
+            "Approval",
+            "Release workflow"
+          ]
+        }
+      ],
+      "items": [
+        {
+          "title": "Turn project decisions into records the next teammate can use",
+          "type": "Engineering retrospective",
+          "source": "2026-12-15, Kazuma Yoshimoto, NTT DATA TECH",
+          "summary": "More than 30 people across five work areas shared one set of records and working rules while defining requirements and designing an agent platform. The problem was not producing another meeting summary. It was enabling a teammate who missed a meeting to resume work from the decisions, reviews, and underlying evidence.",
+          "design": "One Git repository held designs, decisions, review records, and instructions. IDs linked work to Azure Boards. Assistants drafted from transcripts, Teams, and requirements; people confirmed formal writes, ticket creation, and commits. A script checked explicit completion criteria. People still resolved design choices and conflicting accounts.",
+          "evidence": "Grade C: a project manager’s early retrospective. The team recorded 293 decisions and 127 design documents in roughly a month. A lead who missed a customer meeting reviewed 41 requirements the next day. These counts and anecdotes do not establish productivity, quality, or faster release. The anticipated fourfold productivity requirement had not been verified, and implementation and testing were outside this report.",
+          "idea": "Use a read-only decision log with sources, approver, version, and open questions. Compare a manual template with an assisted draft on three public examples with conflicting evidence. Ask someone who was not at the meeting to identify what was decided and what happens next.",
+          "relatedLinks": [],
+          "image": {
+            "alt": "Related Field Notes illustration",
+            "caption": "Existing illustration; not an image from this source."
+          }
+        },
+        {
+          "title": "When facts span three tools, check what actually improves answers",
+          "type": "Research preprint and synthetic benchmark",
+          "source": "2026-11-14, Gupta et al., arXiv v1",
+          "summary": "Orbit AI compares a standalone model, document-only retrieval, and an agent with access to documents, tasks, and chat. On 80 held-out questions in one synthetic workspace, the full Gemini setup scored 86.25% versus 60.00% for the document-only setup. The practical question is whether an existing tool cannot see the required facts or sees them and reasons incorrectly.",
+          "design": "LangGraph lets the full agent select among workspace tools. The baseline retrieves two document chunks, not evidence from all available sources. The held-out set includes 32 single-source, 32 multi-source, and 16 unanswerable questions. A fixed lookup or unified index with the same evidence is an additional comparison we propose, not one the paper ran.",
+          "evidence": "Grade B: the preprint uses three documents, 16 tasks, and 16 chat messages. Multi-source accuracy was 84.38% versus 40.63% with the Gemini configurations, whereas the local Llama setup gained only 1.88 percentage points overall over its own document baseline. Inference conditions differed. Some scoring was revised after the fact and a question resembled a prompt example. The study does not isolate routing from retrieval coverage or establish production permission behavior.",
+          "idea": "Use fictional tickets, chat, and support docs. Compare an all-source index and a tool-using agent on single-source, multi-source, and unanswerable tasks. Count correct answers, abstentions, checkable citations, review effort, and cost per accepted answer.",
+          "relatedLinks": [],
+          "image": {
+            "alt": "Related Field Notes illustration",
+            "caption": "Existing illustration; not an image from this source."
+          }
+        },
+        {
+          "title": "Screen release requests without delegating accountability",
+          "type": "Internal implementation retrospective",
+          "source": "2026-12-17, Julia Guthrie, Microsoft Inside Track",
+          "summary": "Microsoft built a First Party Enablement Agent to compare internal release requests with policy-owner criteria. It recommends approval for routine qualifying requests and routes exceptions to the relevant owner. The aim is to separate checking documentation from making a policy decision. Around 20 minutes is a recommendation target, not a measured median or a deployment promise.",
+          "design": "Teams submit documents through Teams. The Foundry agent checks policy requirements and can request clarification. Exceptions go to the relevant owner through a Dynamics 365 system. Eligible requests may proceed after a 24-hour review window only when readiness conditions are met and no policy stop remains. Administrators verify tenant configuration where required; policy owners retain rollback authority.",
+          "evidence": "Grade C: an internal account. An early audit found an approval recommendation despite an unclear product description; the team updated checks and clarification. The article gives neither a representative false-clearance rate nor the distribution of time from request to deployment. Silence is not explicit approval and the review window does not guarantee release.",
+          "idea": "Prototype a read-only review desk against a policy list maintained by an owner. Test missing, conflicting, and hard-stop evidence with fictional requests. Report evidence, gaps, and the appropriate contact without a production deployment action. Compare false clearances, follow-up requests, and human review time.",
+          "relatedLinks": [],
+          "image": {
+            "alt": "Related Field Notes illustration",
+            "caption": "Existing illustration; not an image from this source."
+          }
+        },
+        {
+          "title": "Hand over a reviewable prototype and rules, not just screenshots",
+          "type": "Design-team operating account",
+          "source": "2026-12-15, Pablo Manzoni, Kaizen Softworks",
+          "summary": "Kaizen kept Figma for exploration but filed accepted design and rules next to code. Assistants assemble prior decisions, tickets, meeting context and current product behavior before each user story. Product, design, and engineering review the context earlier instead of waiting for a final handoff. The transition slowed the team initially.",
+          "design": "Assistants read Slack, Jira, Confluence, transcripts and code, flagging disagreements between sources. Accepted artifacts use HTML, design tokens and structured rules. AI pre-review is followed by peer review on the same branch. The story owner decides after hearing the team. Machine-readable rules can spread mistakes as readily as they spread correct decisions.",
+          "evidence": "Grade C: an internal report. Average handoff reportedly moved from two weeks to two days, and feedback from five days to five hours, with no sample, measurement window or independent audit reported. Earlier participation, shared artifacts, and same-branch review changed together. This is not causal evidence for adding an agent alone, nor evidence about release time.",
+          "idea": "Compare screenshots and written notes with a previewable page, component rules, and three acceptance criteria containing equivalent information. Have another teammate take over each handoff and compare initial implementation accuracy, rework, and review time. Start with one page.",
+          "relatedLinks": [],
+          "image": {
+            "alt": "Related Field Notes illustration",
+            "caption": "Existing illustration; not an image from this source."
+          }
+        }
+      ]
+    }
+  },
+  "contentHash": "2c1d1b92acea1924"
+}
